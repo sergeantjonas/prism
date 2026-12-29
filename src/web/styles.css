@@ -1,9 +1,68 @@
-@import "tailwindcss";
-@import "@vyoh/ui/tailwind.css";
+@import "@vyoh/ui/tokens.css";
 @import "./look.css";
 
-@layer base {
-  body {
-    -webkit-font-smoothing: antialiased;
-  }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+.opening,
+.room {
+  display: grid;
+  gap: 1.25rem;
+  align-content: end;
+  min-height: 100svh;
+  padding: clamp(1.25rem, 5vw, 4.5rem);
+  overflow-wrap: anywhere;
+}
+.opening p {
+  max-width: 36ch;
+  font-size: clamp(1.0625rem, 1.5vw, 1.375rem);
+  color: var(--muted-foreground);
+}
+h1,
+h2 {
+  font-family: var(--font-heading);
+  font-weight: var(--weight-heading);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+h1 {
+  max-width: 12ch;
+  font-size: clamp(2.75rem, 7.6vw, 7.75rem);
+}
+
+.room {
+  align-content: center;
+  background: var(--room-ground);
+  color: var(--room-text);
+}
+.room h2 {
+  font-size: clamp(2.875rem, 6vw, 6.5rem);
+}
+.room p {
+  max-width: 30ch;
+  font-size: clamp(1.0625rem, 1.35vw, 1.3125rem);
 }

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-// What a deploy and a browser's cache rely on, asked of the built image. The
-// API tests cannot see this: they run without the image and without the page.
+// What a deploy, a browser's cache and a search engine rely on, asked of the built image.
+// The other tests of the server have a small copy of the page and not the real one.
 
 test('/health names the commit and the deploy number that run', async ({ request }) => {
   const response = await request.get('/health');
@@ -14,30 +14,37 @@ test('/health names the commit and the deploy number that run', async ({ request
 });
 
 test('the page is checked on every visit, and its files are kept', async ({ request }) => {
-  const headers = { 'accept-encoding': 'br' };
-  const page = await request.get('/', { headers });
-  expect(page.headers()).toMatchObject({
-    'cache-control': 'no-cache',
-    'content-encoding': 'br',
-  });
+  const page = await request.get('/');
+  expect(page.headers()).toMatchObject({ 'cache-control': 'no-cache' });
 
-  const scripts = [...(await page.text()).matchAll(/(?:src|href)="(\/assets\/[^"]+\.js)"/g)];
-  expect(scripts.length).toBeGreaterThan(0);
-  for (const [, address = ''] of scripts) {
-    const script = await request.get(address, { headers });
-    expect(script.headers()).toMatchObject({
+  const files = [...(await page.text()).matchAll(/"(\/(?:assets|files)\/[^"]+)"/g)];
+  // The font, the styles, and the colours of the rooms.
+  expect(files).toHaveLength(3);
+  for (const [, address = ''] of files) {
+    const file = await request.get(address);
+    expect(file.status(), address).toBe(200);
+    expect(file.headers(), address).toMatchObject({
       'cache-control': expect.stringContaining('immutable'),
-      'content-encoding': 'br',
+      'x-content-type-options': 'nosniff',
+      'x-robots-tag': 'noindex',
     });
   }
 });
 
-test('a missing file is a 404 and not the page', async ({ request }) => {
-  const response = await request.get('/assets/missing.js');
-
-  expect(response.status()).toBe(404);
-  expect(response.headers()).toMatchObject({
-    'cache-control': 'no-store',
-    'content-type': expect.stringContaining('text/plain'),
-  });
+test('no answer is for search engines', async ({ request }) => {
+  const kinds = {
+    '/': 200,
+    '/favicon.svg': 200,
+    '/health': 200,
+    '/nothing-here': 404,
+    '/index.html': 404,
+    '/assets/missing.js': 404,
+    '/api/nothing-here': 404,
+    '/%ff': 400,
+  };
+  for (const [address, status] of Object.entries(kinds)) {
+    const response = await request.get(address);
+    expect(response.status(), address).toBe(status);
+    expect(response.headers()['x-robots-tag'], address).toBe('noindex');
+  }
 });

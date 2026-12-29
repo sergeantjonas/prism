@@ -1,8 +1,12 @@
-# prism
+# Prism
 
 Shows what Jonas has been building, with a room for each app.
 
-For own use, without support. It has no licence.
+For own use, without support. It has no licence. The font Geist has its own, in
+`src/web/fonts/LICENSE`.
+
+The server makes every page as plain HTML, and there is no script in it. Vite only
+builds the styles. The one room that is there now is made up.
 
 ## Working on it
 
@@ -10,7 +14,7 @@ You need pnpm and Docker. pnpm fetches the right Node itself: the version is in
 `package.json`, and the Node on your machine is not used or changed.
 
 ```sh
-pnpm dev                # the page on http://localhost:5173, the API behind it
+pnpm dev                # the pages on http://localhost:5173, the server behind them
 pnpm verify             # the checks a change has to pass
 pnpm format             # fixes formatting and what the linter can fix
 pnpm platform contract  # writes contract.json, after a change to a route that others use
@@ -28,7 +32,7 @@ such as `pnpm verify api`. The checks are:
 2. `format`: formatting and lint
 3. `types`: types
 4. `contract`: `contract.json` fits the routes and breaks nothing for its users
-5. `api`: API tests
+5. `api`: tests of the server
 6. `build`: build of the page and the image, with the page's size
 7. `page`: page tests against that image, at phone size in WebKit and at desktop
    size in Chromium
@@ -60,18 +64,18 @@ how to release the hold.
 
 ## Where things are
 
-| Path             | What                                                         |
-| ---------------- | ------------------------------------------------------------ |
-| `platform.jsonc` | name, address and audience of the project                    |
-| `contract.json`  | what other projects may use, written by a command            |
-| `src/contract/`  | the shape of what the API answers, shared by server and page |
-| `src/server/`    | the API                                                      |
-| `src/web/`       | the page, with its look in `look.css`                        |
-| `docs/look.md`   | what the look is for, to fill in before the first screen     |
-| `tests/`         | API tests (`*.test.ts`), page and image tests (`*.spec.ts`)  |
-| `.github/`       | the pipeline, the same in every project                      |
+| Path             | What                                                           |
+| ---------------- | -------------------------------------------------------------- |
+| `platform.jsonc` | name, address and audience of the project                      |
+| `contract.json`  | what other projects may use, written by a command              |
+| `src/contract/`  | what the site knows of an app                                  |
+| `src/server/`    | the pages and the rooms in them                                |
+| `src/web/`       | the styles, with the look in `look.css`, and the font          |
+| `docs/look.md`   | what the look is for                                           |
+| `tests/`         | server tests (`*.test.ts`), page and image tests (`*.spec.ts`) |
+| `.github/`       | the pipeline, the same in every project                        |
 
 The server is `@vyoh/server`: it answers `/health` with the commit and the
-deploy number, and serves the built page. The checks, the image and the deploy
-are `@vyoh/platform`. The button, and what else projects share of how they look, is
-`@vyoh/ui`.
+deploy number, and serves the built files. The checks, the image and the deploy
+are `@vyoh/platform`. The names of the colours and sizes, and the check that the
+look can be read, are from `@vyoh/ui`.

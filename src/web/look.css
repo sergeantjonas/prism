@@ -1,28 +1,37 @@
 /*
- * The look of this project, for the reasons in docs/look.md. Every look gives these 15
- * values, and each colour has one for light and one for dark. What follows from them,
- * such as the height of a button or the font of figures, is in `tokens.css` of @vyoh/ui.
- * A look that wants another value for one of those names it here too.
+ * The look of the frame, for the reasons in docs/look.md. A room brings its own ground and
+ * text colour, so the frame has no accent. What follows from these values is in
+ * `tokens.css` of @vyoh/ui.
  */
+@font-face {
+  font-family: "Geist";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/geist.woff2") format("woff2");
+}
 :root {
-  --background: light-dark(oklch(0.985 0 0), oklch(0.16 0.005 286));
-  --card: light-dark(oklch(1 0 0), oklch(0.21 0.006 286));
-  --popover: light-dark(oklch(1 0 0), oklch(0.24 0.006 286));
+  --only-mode: dark;
+  --only-mode-because: "each room brings its own ground, which is the same by day and by night";
 
-  --foreground: light-dark(oklch(0.21 0.006 286), oklch(0.96 0 0));
-  --muted-foreground: light-dark(oklch(0.46 0.014 286), oklch(0.72 0.014 286));
+  --background: #0c0a12;
+  --card: #17141f;
+  --popover: #1f1b29;
 
-  --border: light-dark(oklch(0.9 0.004 286), oklch(0.3 0.006 286));
-  --input: light-dark(oklch(0.62 0.01 286), oklch(0.55 0.01 286));
+  --foreground: #ffffff;
+  --muted-foreground: #d5d0e2;
 
-  --primary: light-dark(oklch(0.21 0.006 286), oklch(0.96 0 0));
-  --primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.21 0.006 286));
-  --ring: light-dark(oklch(0.55 0.02 286), oklch(0.65 0.02 286));
+  --border: #322d3f;
+  --input: #8a839b;
 
-  --destructive: light-dark(oklch(0.5 0.19 27), oklch(0.75 0.15 25));
-  --warning: light-dark(oklch(0.5 0.11 70), oklch(0.8 0.14 80));
-  --success: light-dark(oklch(0.52 0.14 150), oklch(0.78 0.17 150));
+  --primary: #ffffff;
+  --primary-foreground: #0c0a12;
+  --ring: #ffffff;
 
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
-  --radius: 0.625rem;
+  --destructive: #ff8d8d;
+  --warning: #f3c65f;
+  --success: #6fd79a;
+
+  --font-sans: "Geist", system-ui, sans-serif;
+  --radius: 0.5rem;
+  --weight-heading: 700;
 }

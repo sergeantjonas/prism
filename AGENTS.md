@@ -1,4 +1,4 @@
-# prism
+# Prism
 
 What is unusual here. The README has the commands and the layout.
 
@@ -11,15 +11,34 @@ What is unusual here. The README has the commands and the layout.
 - **The server's code is `src/server` and `src/contract`.** Only these two reach
   the image. Code elsewhere works on a laptop, and a route that loads it with
   `import()` fails only when it is live.
-- **The server has another port at every `pnpm dev`.** Ask the API through the
-  address of the page, as in `http://localhost:5173/api/hello`. Vite prints that
-  address, and takes the next port when another project runs.
-- **The API lives under `/api`,** in every project. What is missing there gets a
-  404 as JSON. Any other address gets the page, unless it looks like a file.
-- **Every route has a schema for its answer,** in `src/contract`. A field that
-  the schema does not have is left out of the answer without a word. Put routes
-  in a plugin, as in `src/server/hello.ts`: the server refuses one that is added
-  to the app directly.
+- **There is no React and no script.** The server makes each page with the functions in
+  `src/server/view.ts`. Jonas chose this: a part that needs React later loads it by
+  itself, on its own page.
+- **All HTML goes through `html` in `src/server/html.ts`,** which makes a value safe as
+  text and between the double quotes of an attribute, and refuses it anywhere else. It
+  does not check where a link leads, so do that before. It also refuses comments, scripts
+  and styles: a script that is a file goes in `index.html`. `new Html(…)` keeps a text as it is, so give it only what our own code wrote.
+- **The security policy refuses what is written in a page:** no `<style>`, no `style="…"`,
+  no `<script>` with code, and nothing from another site. The colours of the rooms are
+  therefore in a file that the server makes, `/files/rooms-<hash>.css`.
+- **Every answer has `noindex`,** from `src/server/headers.ts`. Search engines stay away
+  until Jonas says otherwise. Do not add a `robots.txt` that shuts them out: they would
+  then not see the header. `app.inject` does not show these headers, so test them over
+  HTTP, as `tests/pages.test.ts` does.
+- **`index.html` is a template:** the server fills in `<!--body-->` and the end of the
+  head. A visitor who asks for it gets a 404.
+- **In `pnpm dev` the plugin in `vite.config.ts` asks the server for each page,** and Vite
+  adds the styles. The security policy is not there then: see it with
+  `pnpm build && pnpm start`. After a change in `src/server`, reload the page yourself.
+- **The server has another port at every `pnpm dev`.** Ask it through the address that
+  Vite prints. Vite takes the next port when another project runs.
+- **Online, what is missing under `/api` gets a 404 as JSON,** and a missing file one as text. A `GET`
+  of any other address gets the page that says so, also with a 404.
+- **`src/contract` cannot be empty,** because the shared Dockerfile copies it.
+- **The look is `src/web/look.css`, for the reasons in `docs/look.md`.** It has one mode and
+  no accent colour. A room brings its own ground and text colour.
+- **Only `dependencies` reach the image.** What the server imports goes there, and what
+  only the styles and the tests need goes in `devDependencies`.
 - **`contract.json` is written by `pnpm platform contract`,** and holds only the
   routes that say who uses them. Commit it with the change. A change that breaks
   a user fails `pnpm verify`. The README of `@vyoh/platform` says how to rename
@@ -27,49 +46,10 @@ What is unusual here. The README has the commands and the layout.
 - **`src/contract/others` is written by a command too,** from the contract of
   another project: `pnpm platform contract take <account>/<repo>`. Take it over
   again when `pnpm verify` says that the other project changed.
-- **`src/contract` uses `zod/mini`,** because the page loads it too.
-- **The page reads with `useQuery(from('/api/…', schema))`,** from `@vyoh/server/query`,
-  and changes something with `ask()` from `@vyoh/server/page` in a mutation. Never use
-  `fetch`, and write no key by hand. Both check the answer against the contract, and
-  their errors say whether asking again can help.
-- **Until an answer is there, `NoAnswer` of `@vyoh/ui/no-answer` stands in its place,** as in
-  `src/web/hello.tsx`. It also says that it did not come, and asks again.
-- **A mutation names what it makes old:** `meta: { changes: ['/api/books'] }`. That is the
-  address and all below it. An answer is otherwise good for a minute.
-- **A list answers with `items` and `next`,** also when it is short. The page reads it
-  with `useInfiniteQuery(pagesOf('/api/…', schema))`.
-- **`validateSearch` of a route names every field,** also one that is `undefined`. The router
-  fills in what is left out with what the address says, unchecked.
-- **Dates come from `@vyoh/server/dates`,** and not from `Intl`, which writes others in
-  Safari. A moment has a zone (`z.iso.datetime()`), and a day has none (`z.iso.date()`).
 - **A `GET` never changes anything.** The server refuses a change from a page of another
   site, and a link on any site can send a `GET`.
-- **Refuse a request with `Refusal`** from `@vyoh/server`. Its text and its list are for
-  the visitor. `ask()` gives both to the page, so a form can show each message beside
-  its field.
-- **A form is `useForm(schema, …)` from `@vyoh/ui/form`,** with the schema of the contract
-  and the `mutateAsync` of a mutation. Before someone leaves with something that is not
-  sent, the page asks. The README of `@vyoh/ui` has the code, under "A form".
-- **Errors in the page end in the log of the server,** as `an error in the page`. An
-  error that your own code catches is only there when it calls `report()`.
-- **The look is `src/web/look.css`, for the reasons in `docs/look.md`.** When the
-  answers there are still empty, ask the owner for them before the first screen.
-  Colours, fonts and corners come from the look, with classes such as `bg-card` and
-  `text-muted-foreground`: write none of your own in a component. Each colour has
-  both of its values in `light-dark()`.
-- **Buttons, fields, dialogs, rows that open and the switch for light and dark come from
-  `@vyoh/ui`.** Its README has the list. For another look, set a
-  token in `look.css` first, and otherwise write a rule on the class of the part in
-  `styles.css`. Make a part of your own only when neither is enough. A component that
-  is copied from shadcn takes on the look by itself.
-- **The switch for light and dark is `ModeSwitch`,** at the top of `src/web/hello.tsx`. Another
-  page needs its own. The choice counts for every page and, online, for every site under
-  `vyoh.gg`. The plugin in `vite.config.ts` sets it before anything is drawn. A look with only
-  one mode would change until the next reload: take the switch and its test out there.
 - **`checkLook` in `tests/page.spec.ts` measures whether the look can be read.**
   `pnpm verify` refuses a project whose tests do not call it.
-- **Only `dependencies` reach the image.** What the server imports goes there.
-  What the page imports goes in `devDependencies`, because Vite bundles it.
 - **`.github/workflows/pipeline.yml` is the same in every project.** The
   Dockerfile, the checks and the shared settings come from `@vyoh/platform`. A
   change to any of these is a change for all projects, in
