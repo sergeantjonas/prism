@@ -9,7 +9,7 @@ Jonas answered these on 2026-12-29. They are about the frame. Each room brings t
    So the frame has no accent colour.
 4. **Dense or airy?** Airy. One app fills the screen, with few words.
 5. **Which fonts, and for what?** Geist for all text, in one file of at most 35 kB. Only the name of an
-   app gets the font of that app, in a file of at most 3 kB. That comes with the real rooms.
+   app gets the font of that app, in a file of at most 3 kB.
 6. **What should it not look like?** A CV or a grid of cards: no list of skills, no logos of
    techniques, no equal cards with a shadow, no timeline of jobs.
 

@@ -5,8 +5,8 @@ Shows what Jonas has been building, with a room for each app.
 For own use, without support. It has no licence. The font Geist has its own, in
 `src/web/fonts/LICENSE`.
 
-The server makes every page as plain HTML, and there is no script in it. Vite only
-builds the styles. The one room that is there now, Lantern, is made up.
+The server makes every page as plain HTML. Vite only builds the styles and one small
+script. All rooms that are there now are made up.
 
 ## Working on it
 

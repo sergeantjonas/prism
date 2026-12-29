@@ -1,12 +1,12 @@
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Server } from '@vyoh/server';
-import type { EntryWithRoom } from '../contract/entry.ts';
+import type { Portfolio } from './folder.ts';
 import { html } from './html.ts';
-import { front, nothingHere, type Page, roomStyles } from './view.ts';
+import { makeSite } from './site.ts';
+import type { Page } from './view.ts';
 
 export type PagesOptions = {
-  rooms: EntryWithRoom[];
+  portfolios: readonly Portfolio[];
   /** The `index.html` that the pages go into. Without one they have no styles. */
   template?: string | undefined;
 };
@@ -21,33 +21,32 @@ const BARE = `<!doctype html><html lang="en"><head>${HEAD}<body>${BODY}</body></
 
 /** The pages, as plain HTML that is made once and kept in memory. */
 export const pages =
-  ({ rooms, template }: PagesOptions) =>
+  ({ portfolios, template }: PagesOptions) =>
   async (app: Server): Promise<void> => {
     const shell = template === undefined ? BARE : readFileSync(template, 'utf8');
     for (const place of [HEAD, BODY]) {
       if (shell.split(place).length !== 2)
         throw new Error(`${template ?? 'The bare page'} needs one ${place}.`);
     }
-    const styles = roomStyles(rooms);
-    // Its name changes with what is in it, so a browser may keep it.
-    const hash = createHash('sha256').update(styles).digest('hex').slice(0, 12);
-    const stylesAddress = `/files/rooms-${hash}.css`;
+    const site = makeSite(portfolios);
     const fill = ({ title, description, body }: Page): string => {
       const head = html`<title>${title}</title>
     <meta name="description" content="${description}" />
-    <link rel="stylesheet" href="${stylesAddress}" />`;
+    <link rel="stylesheet" href="${site.styles}" />`;
       // Functions, because a text such as $& means something to `replace`.
       return shell.replace(HEAD, () => `${head.text}\n  ${HEAD}`).replace(BODY, () => body.text);
     };
-    const frontPage = fill(front(rooms));
-    const nothingHerePage = fill(nothingHere);
+    const frontPage = fill(site.front);
+    const nothingHerePage = fill(site.nothingHere);
 
-    app.get(stylesAddress, async (_request, reply) =>
-      reply
-        .type('text/css; charset=utf-8')
+    app.get<{ Params: { name: string } }>('/files/:name', async (request, reply) => {
+      const file = site.files.get(request.params.name);
+      if (!file) return reply.callNotFound();
+      return reply
+        .type(file.type)
         .header('cache-control', 'public, max-age=31536000, immutable')
-        .send(styles),
-    );
+        .send(file.body);
+    });
 
     app.get('/', async (_request, reply) =>
       reply.type('text/html; charset=utf-8').header('cache-control', 'no-cache').send(frontPage),

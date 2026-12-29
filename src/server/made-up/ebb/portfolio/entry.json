@@ -1,0 +1,19 @@
+{
+  "form": 1,
+  "id": "ebb",
+  "name": "Ebb",
+  "sentence": "Tells the tide.",
+  "runsOn": "first",
+  "code": "https://github.com/sergeantjonas/ebb",
+  "room": {
+    "order": 2,
+    "ground": "#0b4a57",
+    "text": "#eafcff",
+    "open": "https://example.org",
+    "note": null,
+    "pictures": {
+      "laptop": "The sea at dusk.",
+      "phone": "The same sea."
+    }
+  }
+}

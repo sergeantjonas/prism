@@ -1,0 +1,19 @@
+{
+  "form": 1,
+  "id": "verso",
+  "name": "Verso",
+  "sentence": "Swaps the books we finished with the people next door.",
+  "runsOn": "first",
+  "code": "https://github.com/sergeantjonas/verso",
+  "room": {
+    "order": 6,
+    "ground": "#ff9dbb",
+    "text": "#4a0820",
+    "open": "https://example.org/verso",
+    "note": "Anyone in the street can join.",
+    "pictures": {
+      "laptop": "Two shelves full of coloured spines, with 31 books to swap.",
+      "phone": "Three shelves on a phone, with 4 books nearby."
+    }
+  }
+}

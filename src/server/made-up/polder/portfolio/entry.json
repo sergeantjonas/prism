@@ -1,0 +1,19 @@
+{
+  "form": 1,
+  "id": "polder",
+  "name": "Polder",
+  "sentence": "Keeps the water in the ditches at the right height, field by field.",
+  "runsOn": "first",
+  "code": null,
+  "room": {
+    "order": 4,
+    "ground": "#cfe0ff",
+    "text": "#0f1f4b",
+    "open": "https://example.org/polder",
+    "note": null,
+    "pictures": {
+      "laptop": "Coloured fields from above with a river through them, and a card with the height of the water.",
+      "phone": "The same fields on a phone, with the card at the bottom."
+    }
+  }
+}

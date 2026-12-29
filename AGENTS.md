@@ -11,9 +11,9 @@ What is unusual here. The README has the commands and the layout.
 - **The server's code is `src/server` and `src/contract`.** Only these two reach
   the image. Code elsewhere works on a laptop, and a route that loads it with
   `import()` fails only when it is live.
-- **There is no React and no script.** The server makes each page with the functions in
-  `src/server/view.ts`. Jonas chose this: a part that needs React later loads it by
-  itself, on its own page.
+- **There is no React.** The server makes each page with the functions in
+  `src/server/view.ts`, and `src/server/site.ts` puts all of it together once.
+  Jonas chose this: a part that needs React later loads it by itself, on its own page.
 - **All HTML goes through `html` in `src/server/html.ts`,** which makes a value safe as
   text and between the double quotes of an attribute, and refuses it anywhere else. It
   does not check where a link leads, so do that before. It also refuses comments, scripts
@@ -22,8 +22,15 @@ What is unusual here. The README has the commands and the layout.
   `src/contract/entry.ts`, and only what `checkFiles` in `src/server/folder.ts` gives back may
   reach a page. The page and `pnpm check-entry` use that same code. A change to the form costs a
   change in the repo of every app: `docs/entry.md` says when its number goes up.
-- **The made-up room is `src/server/made-up/lantern/portfolio`,** a good folder like that of a
-  real app. The server does not start when it is wrong.
+- **The made-up rooms are in `src/server/made-up`,** each a good folder like that of a real app.
+  The server does not start when one is wrong. Ebb has the shortest texts, "Every recipe grandma
+  had" the longest that pass, Lantern no address and no font, and Beacon is for the model only.
+- **The rooms slide with CSS alone,** and `src/web/rooms.ts` repairs what that hides: a button with
+  the focus under the next room, and a room that is larger than the window. Without that script
+  no room slides.
+- **Before someone scrolls, only the strip loads.** The pictures of the rooms wait outside their
+  frames in the styles, because Chromium loads those of the next two rooms at once, also with
+  `loading="lazy"`. So a picture of the whole page, taken without scrolling, has empty frames.
 - **The security policy refuses what is written in a page:** no `<style>`, no `style="…"`,
   no `<script>` with code, and nothing from another site. The colours of the rooms are
   therefore in a file that the server makes, `/files/rooms-<hash>.css`.

@@ -1,0 +1,19 @@
+{
+  "form": 1,
+  "id": "nightjar",
+  "name": "Nightjar",
+  "sentence": "Listens at the window all night, and says who sang.",
+  "runsOn": "second",
+  "code": "https://github.com/sergeantjonas/nightjar",
+  "room": {
+    "order": 3,
+    "ground": "#221245",
+    "text": "#f1e9ff",
+    "open": "https://example.org/nightjar",
+    "note": null,
+    "pictures": {
+      "laptop": "The sound of a night drawn as warm dots, with the four birds that sang below it.",
+      "phone": "The same night on a phone, with the birds in a list."
+    }
+  }
+}

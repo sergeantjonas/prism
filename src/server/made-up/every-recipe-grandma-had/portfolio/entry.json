@@ -1,0 +1,19 @@
+{
+  "form": 1,
+  "id": "every-recipe-grandma-had",
+  "name": "Every recipe grandma had",
+  "sentence": "Holds what stood in her notebooks, reads her handwriting, and says what we can cook tonight at home.",
+  "runsOn": "second",
+  "code": "https://github.com/sergeantjonas/every-recipe-grandma-had/tree/main/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "room": {
+    "order": 5,
+    "ground": "#ff8f6b",
+    "text": "#3b0d05",
+    "open": "https://example.org/every-recipe-grandma-had/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "note": "The family can open this one, and everyone else sees made-up recipes. The pictures have made-up names in them as well, because some of the notes in the margins are about people who still come to dinner. A version that anyone can try, with the soups, the stews and the one cake that never worked, comes later, one winter.",
+    "pictures": {
+      "laptop": "One cream table seen from above with six plates on it, each with another dish: a stew, a pear tart, a beet soup, peas with ham, a dark cake and a red pie. Next to it stands how many recipes there are.",
+      "phone": "The same six plates on a phone, two beside each other in three rows, with the name of each dish below it. Above them stands a question in large letters, which asks the family what is on the table now."
+    }
+  }
+}

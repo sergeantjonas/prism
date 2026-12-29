@@ -1,10 +1,10 @@
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import type { EntryWithRoom } from '../contract/entry.ts';
-import { loadPortfolio } from './folder.ts';
+import { loadPortfolio, type Portfolio } from './folder.ts';
 
-const folder = join(import.meta.dirname, 'made-up/lantern/portfolio');
-const { entry } = loadPortfolio(folder);
-if (!entry.room) throw new Error('Lantern needs a room.');
+const folder = join(import.meta.dirname, 'made-up');
 
-/** No real app: it stands here until the apps bring their own. */
-export const madeUpRooms: EntryWithRoom[] = [{ ...entry, room: entry.room }];
+/** No real apps: they stand here until the apps bring their own. */
+export const madeUp: Portfolio[] = readdirSync(folder, { withFileTypes: true })
+  .filter((item) => item.isDirectory())
+  .map(({ name }) => loadPortfolio(join(folder, name, 'portfolio')));

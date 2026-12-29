@@ -1,8 +1,7 @@
 import { expect, test } from 'vitest';
-import type { EntryWithRoom } from '../src/contract/entry.ts';
 import { Html, html } from '../src/server/html.ts';
-import { madeUpRooms } from '../src/server/rooms.ts';
-import { front, roomStyles } from '../src/server/view.ts';
+import { front, roomStyles, type Shown } from '../src/server/view.ts';
+import { shownRoom } from './made-up.ts';
 
 const EVIL = `"><img src=x onerror='alert(1)'>&amp;</title>`;
 const SAFE = '&#34;&#62;&#60;img src=x onerror=&#39;alert(1)&#39;&#62;&#38;amp;&#60;/title&#62;';
@@ -50,22 +49,31 @@ test('refuses a value anywhere else', () => {
 });
 
 test('a room with HTML in every field puts none in the page or in the styles', () => {
-  const [good] = madeUpRooms as [EntryWithRoom];
-  const evil = {
-    ...good,
-    id: EVIL,
-    name: EVIL,
-    sentence: EVIL,
-    room: { ...good.room, note: EVIL, open: EVIL, ground: EVIL, text: EVIL },
+  // Each with its own name behind it, so one that the page leaves out is missed here.
+  const evil = (field: string) => `${EVIL}${field}`;
+  const room = {
+    ...shownRoom.entry.room,
+    note: evil('note'),
+    open: evil('open'),
+    ground: evil('ground'),
+    text: evil('text'),
+    pictures: { laptop: evil('laptop'), phone: evil('phone') },
   };
+  const entry = { ...shownRoom.entry, id: evil('id'), code: evil('code'), room };
+  const texts = { name: evil('name'), sentence: evil('sentence') };
 
-  const page = front([evil]).body.text;
-  expect(page).not.toContain('<img');
-  expect(page.split(SAFE).length - 1).toBe(5);
+  const page = front([{ ...shownRoom, entry: { ...entry, ...texts } }]).body.text;
+  expect(page).not.toContain('<img src=x');
+  expect(page).not.toContain(EVIL);
+  for (const field of ['id', 'name', 'sentence', 'note', 'open', 'code', 'laptop', 'phone'])
+    expect(page, field).toContain(`${SAFE}${field}`);
 
-  expect(() => roomStyles([{ ...good, id: EVIL }])).toThrow('id of a room');
+  const styles = (change: Partial<Shown>) => () => roomStyles([{ ...shownRoom, ...change }]);
+  const good = shownRoom.entry;
+  expect(styles({ entry: { ...good, id: EVIL } })).toThrow('id of a room');
+  expect(styles({ files: { ...shownRoom.files, title: EVIL } })).toThrow('address of a font');
   for (const field of ['ground', 'text'] as const) {
-    const room = { ...good.room, [field]: EVIL };
-    expect(() => roomStyles([{ ...good, room }]), field).toThrow('not a colour');
+    const entry = { ...good, room: { ...good.room, [field]: EVIL } };
+    expect(styles({ entry }), field).toThrow('not a colour');
   }
 });

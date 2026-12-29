@@ -4,14 +4,14 @@ import * as z from 'zod/mini';
 import pkg from '../../package.json' with { type: 'json' };
 import { setHeaders } from './headers.ts';
 import { hideTemplate, type PagesOptions, pages } from './pages.ts';
-import { madeUpRooms } from './rooms.ts';
+import { madeUp } from './rooms.ts';
 
 // zod/mini has no texts of its own: without these, a refused request only
 // hears "Invalid input".
 z.config(en());
 
 export function buildApp({
-  rooms = madeUpRooms,
+  portfolios = madeUp,
   template,
   ...options
 }: AppOptions & Partial<PagesOptions> = {}): Server {
@@ -22,6 +22,6 @@ export function buildApp({
   });
   setHeaders(app);
   hideTemplate(app);
-  app.register(pages({ rooms, template }));
+  app.register(pages({ portfolios, template }));
   return app;
 }

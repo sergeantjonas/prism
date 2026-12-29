@@ -1,4 +1,7 @@
+import { gzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
+import { front, roomStyles, type Shown } from '../src/server/view.ts';
+import { shownRoom } from './made-up.ts';
 
 // What a deploy, a browser's cache and a search engine rely on, asked of the built image.
 // The other tests of the server have a small copy of the page and not the real one.
@@ -17,10 +20,12 @@ test('the page is checked on every visit, and its files are kept', async ({ requ
   const page = await request.get('/');
   expect(page.headers()).toMatchObject({ 'cache-control': 'no-cache' });
 
-  const files = [...(await page.text()).matchAll(/"(\/(?:assets|files)\/[^"]+)"/g)];
-  // The font, the styles, and the colours of the rooms.
-  expect(files).toHaveLength(3);
-  for (const [, address = ''] of files) {
+  const files = [...(await page.text()).matchAll(/["\s](\/(?:assets|files)\/[^"\s,]+)/g)];
+  const addresses = files.map(([, address = '']) => address);
+  // The font, the styles and the colours of the rooms, the script, and the pictures.
+  for (const ending of ['.woff2', '.css', '.js', '.webp'])
+    expect(addresses.join(' ')).toContain(ending);
+  for (const address of addresses) {
     const file = await request.get(address);
     expect(file.status(), address).toBe(200);
     expect(file.headers(), address).toMatchObject({
@@ -47,4 +52,52 @@ test('no answer is for search engines', async ({ request }) => {
     expect(response.status(), address).toBe(status);
     expect(response.headers()['x-robots-tag'], address).toBe('noindex');
   }
+});
+
+test('ten rooms with the longest texts are at most 30 kB of HTML, styles and script', async ({
+  request,
+}) => {
+  const text = await (await request.get('/')).text();
+  const own = [...text.matchAll(/"(\/assets\/[^"]+\.(?:css|js))"/g)];
+  expect(own).toHaveLength(2);
+  const files = await Promise.all(
+    own.map(async ([, address = '']) => (await request.get(address)).text()),
+  );
+
+  // Letters without any order, because the same text ten times would be as small as once.
+  let seed = 1;
+  const letters = (length: number) =>
+    Array.from({ length }, () => {
+      seed = (seed * 48271) % 2147483647;
+      return (seed % 36).toString(36);
+    }).join('');
+  const address = (start: string) => start + letters(300 - start.length);
+  const rooms = Array.from({ length: 10 }, (): Shown => {
+    const file = () => `/files/${letters(16)}.webp`;
+    return {
+      entry: {
+        ...shownRoom.entry,
+        id: letters(24),
+        name: letters(24),
+        sentence: letters(100),
+        code: address('https://github.com/sergeantjonas/'),
+        room: {
+          ...shownRoom.entry.room,
+          open: address('https://'),
+          note: letters(320),
+          pictures: { laptop: letters(200), phone: letters(200) },
+        },
+      },
+      files: {
+        laptop: { wide: file(), narrow: file() },
+        phone: { wide: file(), narrow: file() },
+        strip: file(),
+        title: `/files/${letters(16)}.woff2`,
+      },
+    };
+  });
+  // The head of the page counts too, and the rooms that it has now come on top.
+  const parts = [text, front(rooms).body.text, roomStyles(rooms), ...files];
+  const bytes = parts.reduce((sum, part) => sum + gzipSync(part).length, 0);
+  expect(bytes).toBeLessThanOrEqual(30_000);
 });

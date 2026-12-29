@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -6,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { buildApp } from '../src/server/app.ts';
-import { madeUpRooms } from '../src/server/rooms.ts';
-import { roomStyles } from '../src/server/view.ts';
+import { madeUp } from '../src/server/rooms.ts';
+import { makeSite } from '../src/server/site.ts';
 
 // A small copy of what the build makes.
 const webRoot = mkdtempSync(join(tmpdir(), 'prism-'));
@@ -68,6 +67,53 @@ test('the front has the rooms, and a stylesheet with their colours', async () =>
     'cache-control': expect.stringContaining('immutable'),
   });
   expect(styles.body).toContain('.room-lantern{--room-ground:#f2b84b;');
+  expect(styles.body).toContain('--room-title:"title-ebb"');
+});
+
+test('the rooms stand in the order of their numbers, without an app for the model only', () => {
+  const orders = (portfolios: typeof madeUp) => {
+    const page = makeSite(portfolios).front.body.text;
+    return [...page.matchAll(/class="room room-([a-z-]+)"/g)].map(([, id]) => id);
+  };
+
+  expect(madeUp.map(({ entry }) => entry.id)).toContain('beacon');
+  const inOrder = ['lantern', 'ebb', 'nightjar', 'polder', 'every-recipe-grandma-had', 'verso'];
+  expect(orders(madeUp)).toEqual(inOrder);
+  expect(orders([...madeUp].reverse())).toEqual(inOrder);
+  const same = madeUp.map((portfolio) => {
+    const { entry } = portfolio;
+    const room = entry.room && { ...entry.room, order: 1 };
+    return { ...portfolio, entry: { ...entry, room } };
+  });
+  expect(orders([...same].reverse())).toEqual([...inOrder].sort());
+});
+
+test('every picture and font of a room answers with its own type', async () => {
+  const { body } = await ask('/');
+  const [styles = ''] = /\/files\/rooms-[0-9a-f]+\.css/.exec(body) ?? [];
+  const text = body + (await ask(styles)).body;
+  const addresses = new Set(text.match(/\/files\/[0-9a-f]+\.(webp|woff2)/g));
+  // Five pictures for each of six rooms, and five fonts.
+  expect(addresses.size).toBe(35);
+  for (const address of addresses) {
+    const { status, headers } = await ask(address);
+    expect(status, address).toBe(200);
+    expect(headers, address).toMatchObject({
+      'content-type': address.endsWith('.webp') ? 'image/webp' : 'font/woff2',
+      'cache-control': expect.stringContaining('immutable'),
+    });
+  }
+});
+
+test('the strip never has more than six pictures', () => {
+  const [lantern] = madeUp.filter(({ entry }) => entry.id === 'lantern');
+  if (!lantern) throw new Error('There is no Lantern.');
+  const many = Array.from({ length: 10 }, (_, index) => ({
+    ...lantern,
+    entry: { ...lantern.entry, id: `lantern-${index}` },
+  }));
+  const [, strip = ''] = /class="strip">(.*?)<\/div>/s.exec(makeSite(many).front.body.text) ?? [];
+  expect(strip.match(/<img/g)).toHaveLength(6);
 });
 
 test.each(['/nothing', '/nothing/here', '/nothing?at=all', '/apiary'])(
@@ -102,8 +148,7 @@ test.each([
   expect(headers['content-type']).toBe(type);
 });
 
-const roomsHash = createHash('sha256').update(roomStyles(madeUpRooms)).digest('hex');
-const roomsAddress = `/files/rooms-${roomsHash.slice(0, 12)}.css`;
+const roomsAddress = makeSite(madeUp).styles;
 
 test.each([
   ['GET', '/', 200],
@@ -112,6 +157,7 @@ test.each([
   ['HEAD', '/nothing', 404],
   ['HEAD', '/index.html', 404],
   ['GET', roomsAddress, 200],
+  ['GET', '/files/nothing.webp', 404],
   ['GET', '/index.html', 404],
   ['GET', '/favicon.svg', 200],
   ['GET', '/assets/index-abc.css', 200],
@@ -145,7 +191,7 @@ test('a room can have signs that mean something to `replace`', async () => {
   const name = "$& $' $1";
   const odd = buildApp({
     logger: false,
-    rooms: madeUpRooms.map((entry) => ({ ...entry, name })),
+    portfolios: madeUp.map((app) => ({ ...app, entry: { ...app.entry, name } })),
   });
   expect((await odd.inject('/')).body).toContain('>$&#38; $&#39; $1</h2>');
   await odd.close();

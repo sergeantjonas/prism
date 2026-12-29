@@ -1,0 +1,9 @@
+{
+  "form": 1,
+  "id": "beacon",
+  "name": "Beacon",
+  "sentence": "Blinks when one of the others stops.",
+  "runsOn": "second",
+  "code": null,
+  "room": null
+}
