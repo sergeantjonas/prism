@@ -21,7 +21,13 @@ export type Pages = {
   /** Makes all pages again. When that fails, those of before stay. */
   reload: () => Promise<Made>;
 };
-type Made = { front: string; nothingHere: string; ids: string[]; files: Site['files'] };
+type Made = {
+  front: string;
+  /** By the id of the app, which is its address. */
+  stories: ReadonlyMap<string, string>;
+  nothingHere: string;
+  files: Site['files'];
+};
 
 /** Whoever opened the page just before a change still loads the pictures of that page. */
 const KEEP_OLD_MS = 10 * 60_000;
@@ -51,8 +57,7 @@ export function openPages({ read, template }: PagesOptions) {
   };
 
   const make = async (): Promise<Made> => {
-    const portfolios = await read();
-    const site = makeSite(portfolios);
+    const site = makeSite(await read(), made?.files);
     const shell = readShell();
     const fill = ({ title, description, body }: Page): string => {
       const head = html`<title>${title}</title>
@@ -63,13 +68,14 @@ export function openPages({ read, template }: PagesOptions) {
     };
     const next: Made = {
       front: fill(site.front),
+      stories: new Map([...site.stories].map(([id, page]) => [id, fill(page)])),
       nothingHere: fill(site.nothingHere),
-      ids: portfolios.map(({ entry }) => entry.id),
       files: site.files,
     };
     clearTimeout(forgetBefore);
     // What was taken down has to be gone at once.
-    before = made?.ids.every((id) => next.ids.includes(id)) ? made.files : undefined;
+    const ids = [...(made?.stories.keys() ?? [])];
+    before = ids.every((id) => next.stories.has(id)) ? made?.files : undefined;
     forgetBefore = setTimeout(() => {
       before = undefined;
     }, KEEP_OLD_MS).unref();
@@ -144,6 +150,14 @@ export function openPages({ read, template }: PagesOptions) {
       if (path === '/api' || path.startsWith('/api/') || isFile) return reply.callNotFound();
       const now = await ask(reply);
       if (!now) return reply;
+      // Not a route for each app, because Fastify takes no new ones once it runs.
+      const story = now.stories.get(path.slice(1));
+      if (story !== undefined) {
+        return reply
+          .type('text/html; charset=utf-8')
+          .header('cache-control', 'no-cache')
+          .send(story);
+      }
       return reply
         .code(404)
         .type('text/html; charset=utf-8')

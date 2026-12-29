@@ -3,8 +3,8 @@
   "name": "prism", // a-z, 0-9 and dashes; folder, image and container
   "address": "prism.vyoh.gg",
   "database": "postgres-18",
-  // All pictures are in memory, and more than once while rooms change. With twenty apps of the
-  // largest size, the most that Prism takes, it was 272 MB.
+  // All pictures are in memory, and more than once while apps change. With twenty apps of the
+  // largest size, the most that Prism takes, it was 400 MB.
   "memory": 512,
   "secrets": {
     // With which it tells pulse how the collecting went.

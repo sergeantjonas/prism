@@ -229,7 +229,7 @@ function checkFont(files: Files): Problem[] {
 }
 
 /** The pictures that a story names, each in its two sizes. */
-function storyPictures(story: Block[]): { wide: string; narrow: string }[] {
+export function storyPictures(story: Block[]): { wide: string; narrow: string }[] {
   const names = story.flatMap((block) => (block.kind === 'picture' ? [block.file] : []));
   return [...new Set(names)].map((wide) => ({
     wide,

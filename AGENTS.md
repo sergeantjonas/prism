@@ -41,7 +41,10 @@ What is unusual here. The README has the commands and the layout.
 - **The rooms slide with CSS alone,** and `src/web/rooms.ts` repairs what that hides: a button with
   the focus under the next room, and a room that is larger than the window. Without that script
   no room slides.
-- **Before someone scrolls, only the strip loads.** The pictures of the rooms wait outside their
+- **A story is at `/<id>`,** looked up in a `Map` by the route for all other addresses, because apps
+  come and go while the server runs. An app for the model only has no such page. The way back
+  leads to `/#room-<id>`.
+- **Before someone scrolls on the front, only the strip loads.** The pictures of the rooms wait outside their
   frames in the styles, because Chromium loads those of the next two rooms at once, also with
   `loading="lazy"`. So a picture of the whole page, taken without scrolling, has empty frames.
 - **The security policy refuses what is written in a page:** no `<style>`, no `style="…"`,

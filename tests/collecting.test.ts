@@ -61,6 +61,45 @@ test('a change in a repo shows without a deploy, and so does taking down', async
   expect((await fetch(address + picture)).status).toBe(404);
 });
 
+test('the page of a story follows its repo without a restart', async () => {
+  const { address } = await start({});
+  const story = async () => {
+    const answer = await fetch(`${address}/lantern`);
+    return `${answer.status} ${await answer.text()}`;
+  };
+  expect(await story()).toMatch(/^404/);
+
+  const files = filesOf('lantern');
+  github.push(1, 'lantern', files);
+  const first = await until(story, has('finds a dark hall'));
+  expect(first).toMatch(/^200/);
+  const pictureOf = (page: string) =>
+    /\/files\/[0-9a-f]+\.webp(?= 1440w" sizes="[^"]*" alt="A week)/.exec(page)?.[0] ?? '';
+  const status = async (path: string) => (await fetch(address + path)).status;
+  const written = Buffer.from(files.get('story.md') ?? '').toString();
+  const other = written.replace('finds a dark hall', 'finds another story');
+  const large = Buffer.from(files.get('evening-1440.webp') ?? '');
+  // Another picture of the same size: the last byte is a pixel.
+  large[large.length - 1] = (large.at(-1) ?? 0) ^ 1;
+  files.set('evening-1440.webp', large).set('story.md', Buffer.from(other));
+  github.push(1, 'lantern', files);
+  const second = await until(story, has('finds another story'));
+  expect(second).not.toContain(pictureOf(first));
+  // Who has the page open still gets the picture that it names.
+  expect(await status(pictureOf(first))).toBe(200);
+  expect(await status(pictureOf(second))).toBe(200);
+
+  // An app that stays in the model has no page, and nor has one that went.
+  const entry = withEntry(filesOf('lantern'), { room: null }).get('entry.json') ?? '';
+  github.push(1, 'lantern', new Map([['entry.json', Buffer.from(entry)]]));
+  await until(story, has('Nothing here'));
+  expect(await status(pictureOf(second))).toBe(404);
+  github.push(1, 'lantern', files);
+  await until(story, has('finds another story'));
+  github.push(1, 'lantern', null);
+  expect(await until(story, has('Nothing here'))).toMatch(/^404/);
+});
+
 test('starts again with its rooms while GitHub does not answer', async () => {
   github.push(1, 'lantern', filesOf('lantern'));
   const before = await start({});

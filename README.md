@@ -7,7 +7,8 @@ For own use, without support. It has no licence. The font Geist has its own, in
 
 The server makes every page as plain HTML. Vite only builds the styles and one small
 script. Every hour the server looks on GitHub for the folder `portfolio/` in each public repo,
-and keeps a copy of it in its database. So an app changes its own room, without a deploy here.
+and keeps a copy of it in its database. So an app changes its own room and its story,
+without a deploy here.
 
 The rooms on a laptop and in the tests are made up.
 

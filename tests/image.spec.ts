@@ -39,6 +39,7 @@ test('the page is checked on every visit, and its files are kept', async ({ requ
 test('no answer is for search engines', async ({ request }) => {
   const kinds = {
     '/': 200,
+    '/lantern': 200,
     '/favicon.svg': 200,
     '/health': 200,
     '/nothing-here': 404,

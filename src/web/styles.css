@@ -11,6 +11,7 @@ html {
 }
 body {
   margin: 0;
+  background: var(--room-ground, var(--background));
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -96,10 +97,13 @@ h2 {
 }
 
 /* The room of an app, on its own ground. */
+.room,
+.telling {
+  --shadow: color-mix(in srgb, color-mix(in srgb, var(--room-ground) 25%, black) 55%, transparent);
+}
 .room {
   --edge: clamp(1.25rem, 5vw, 4.5rem);
   --gap: clamp(1.5rem, 4vw, 4.5rem);
-  --shadow: color-mix(in srgb, color-mix(in srgb, var(--room-ground) 25%, black) 55%, transparent);
   position: relative;
   display: grid;
   grid-template-columns: minmax(17.5rem, 4fr) 9fr;
@@ -185,6 +189,89 @@ h2 {
     0 20px 60px var(--shadow);
 }
 
+/* The story of an app, on the ground of its room and in the same two columns. */
+.telling {
+  --edge: clamp(1.25rem, 5vw, 4.5rem);
+  --columns: minmax(0, 4fr) minmax(0, 9fr);
+  --column-gap: clamp(1.5rem, 4vw, 4.5rem);
+  max-width: calc(80rem + 2 * var(--edge));
+  min-height: 100svh;
+  margin: 0 auto;
+  background: var(--room-ground);
+  padding: clamp(1.25rem, 3vw, 2.5rem) var(--edge) clamp(3rem, 7vw, 6rem);
+  color: var(--room-text);
+}
+.back {
+  display: inline-block;
+  padding: 0.6875rem 0;
+  font-weight: 600;
+}
+.back::before {
+  /* So the line under the words is not under the arrow too. */
+  display: inline-block;
+  margin-right: 0.5em;
+  content: "\2190" / "";
+}
+.telling h1 {
+  margin-top: clamp(1.5rem, 5vw, 4rem);
+  font-family: var(--room-title, var(--font-heading));
+  /* It grows less with large text on a phone, where a name of one word would break. */
+  font-size: clamp(min(2.875rem, 13.5vw), 9vw, 8rem);
+  text-wrap: balance;
+}
+.telling img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  box-shadow: 0 20px 60px var(--shadow);
+}
+.telling > img {
+  margin-top: clamp(2rem, 4vw, 3.5rem);
+}
+.text {
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: 1.25rem var(--column-gap);
+  margin: clamp(3rem, 6vw, 5.5rem) 0 clamp(2.5rem, 5vw, 4.5rem);
+  font-size: 1.1875rem;
+  line-height: 1.6;
+}
+/* A heading stands beside its text, and a picture takes both columns. */
+.text > * {
+  grid-column: 2;
+  max-width: 34em;
+  overflow-wrap: anywhere;
+}
+.text > h2 {
+  grid-column: 1;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.text > img {
+  grid-column: 1 / -1;
+  max-width: none;
+  margin: clamp(1.5rem, 3vw, 2.5rem) 0;
+}
+.text > p + h2,
+.text > ul + h2 {
+  margin-top: 2.5rem;
+}
+.text > :is(p, ul) + h2 + :not(img) {
+  margin-top: 2.5rem;
+}
+.text ul {
+  display: grid;
+  gap: 0.625rem;
+  margin-block: 0;
+  padding-left: 1.25em;
+}
+.text code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+}
+
 @media (max-width: 50em) {
   /* IN_STRIP_ON_PHONE in view.ts says the same number. */
   .strip img:nth-child(n + 4) {
@@ -210,6 +297,16 @@ h2 {
     bottom: -1rem;
     left: 0;
     width: 36%;
+  }
+  .text {
+    --columns: minmax(0, 1fr);
+    font-size: 1.125rem;
+  }
+  .text > * {
+    grid-column: 1;
+  }
+  .text > :is(p, ul) + h2 + :not(img) {
+    margin-top: 0;
   }
 }
 
@@ -302,9 +399,20 @@ h2 {
   }
 }
 
-/* Paper gets a hard, dark block for a soft shadow. */
+/*
+ * Paper gets a hard, dark block for a soft shadow. A browser also leaves out the ground, and
+ * the light text of a dark room could then not be read.
+ */
 @media print {
-  .pictures > * {
+  body,
+  .telling {
+    background: none;
+  }
+  .telling {
+    color: #000;
+  }
+  .pictures > *,
+  .telling img {
     box-shadow: none;
   }
 }

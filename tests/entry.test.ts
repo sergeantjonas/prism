@@ -214,6 +214,7 @@ const bad: [name: string, change: (folder: Folder) => void, says: string][] = [
   ['no story', (f) => f.delete('story.md'), 'story.md is missing.'],
   ['a story that is no text', (f) => f.set('story.md', new Uint8Array([0xff])), 'story.md cannot'],
   ['a link with http', add('See [a](http://a.example/).'), 'story.md, line 1 has a link that does'],
+  ['a link without words', add('[ ](https://example.org/)'), 'story.md, line 1 has a link without'],
   ['a script in a link', add('[a](javascript:x)'), 'story.md, line 1 has a link that does not'],
   ['a link here', add('[a](../secret)'), 'story.md, line 1 has a link that does not lead'],
   ['a link with a title', add('[a](https://a.example "b")'), 'line 1 has a link that Prism cannot'],

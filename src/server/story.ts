@@ -130,6 +130,11 @@ function readParts(written: string) {
     else if (text !== undefined) {
       if (before.endsWith('!')) {
         wrong.push({ wrong: 'has a picture inside a text', should: 'a picture on its own line' });
+      } else if (!/[\p{L}\p{N}]/u.test(text)) {
+        wrong.push({
+          wrong: 'has a link without words',
+          should: 'letters or numbers between [ and ], for who hears only the links',
+        });
       } else if (!isAddress(address)) {
         wrong.push({
           wrong: 'has a link that does not lead to another site',

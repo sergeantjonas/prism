@@ -1,5 +1,6 @@
 import type { EntryWithRoom } from '../contract/entry.ts';
 import { type Html, html } from './html.ts';
+import type { Block, Part } from './story.ts';
 
 export type Page = { title: string; description: string; body: Html };
 
@@ -12,6 +13,10 @@ export type RoomFiles = {
   /** The font of the name, or null for the font of the site. */
   title: string | null;
 };
+
+/** An app with its story, and the pictures that only the story has, by their name in it. */
+export type Told = Shown & { story: Block[]; pictures: ReadonlyMap<string, StoryPicture> };
+export type StoryPicture = { wide: string; narrow: string; width: number; height: number };
 
 /** One more would make the first visit heavier, and each of them narrower. */
 const MOST_IN_STRIP = 6;
@@ -37,23 +42,92 @@ export const front = (rooms: Shown[]): Page => ({
 const inStrip = ({ files }: Shown, index: number) =>
   html`<img src="${files.strip}" alt="" width="360" height="779" loading="${index < IN_STRIP_ON_PHONE ? 'eager' : 'lazy'}" />`;
 
-const room = ({ entry: { id, name, sentence, code, room }, files }: Shown) => {
-  // "Its story" alone says too little to someone who hears only the links.
-  const link = (kind: string, text: string, address: string) =>
-    html`<a class="${kind}" id="${kind}-${id}" href="${address}" aria-labelledby="${kind}-${id} name-${id}">${text}</a>`;
-  return html`<section class="room room-${id}" aria-labelledby="name-${id}">
+// "Its story" alone says too little to someone who hears only the links.
+const button = (id: string, kind: string, text: string, address: string) =>
+  html`<a class="${kind}" id="${kind}-${id}" href="${address}" aria-labelledby="${kind}-${id} name-${id}">${text}</a>`;
+
+const ways = ({ id, code, room }: EntryWithRoom) =>
+  html`${room.open && button(id, 'open', 'Open it', room.open)}${code && button(id, 'code', 'Code', code)}`;
+
+const laptop = ({ entry: { room }, files }: Shown, sizes: string, loading: 'lazy' | 'eager') =>
+  html`<img src="${files.laptop.narrow}" srcset="${files.laptop.narrow} 960w, ${files.laptop.wide} 1440w" sizes="${sizes}" alt="${room.pictures.laptop}" width="1440" height="900" loading="${loading}" />`;
+
+/** Where a room is on the front, for the way back from its story. */
+const placeOf = (id: string) => `room-${id}`;
+
+const room = (shown: Shown) => {
+  const { entry, files } = shown;
+  const { id, name, sentence, room } = entry;
+  return html`<section class="room room-${id}" id="${placeOf(id)}" aria-labelledby="name-${id}">
     <div class="about">
       <h2 id="name-${id}">${name}</h2>
       <p class="sentence">${sentence}</p>
-      <div class="links">${link('story', 'Its story', `/${id}`)}${room.open && link('open', 'Open it', room.open)}${code && link('code', 'Code', code)}</div>
+      <div class="links">${button(id, 'story', 'Its story', `/${id}`)}${ways(entry)}</div>
       ${room.note && html`<p class="note">${room.note}</p>`}
     </div>
     <div class="pictures">
-      <div class="laptop"><img src="${files.laptop.narrow}" srcset="${files.laptop.narrow} 960w, ${files.laptop.wide} 1440w" sizes="(max-width: 50em) 50em, 66vw" alt="${room.pictures.laptop}" width="1440" height="900" loading="lazy" /></div>
+      <div class="laptop">${laptop(shown, '(max-width: 50em) 50em, 66vw', 'lazy')}</div>
       <div class="phone"><img src="${files.phone.narrow}" srcset="${files.phone.narrow} 390w, ${files.phone.wide} 780w" sizes="(max-width: 50em) 36vw, 15vw" alt="${room.pictures.phone}" width="390" height="844" loading="lazy" /></div>
     </div>
   </section>`;
 };
+
+/** The page of one app, on the ground of its room. */
+export const storyPage = (told: Told): Page => {
+  const { entry, story, pictures } = told;
+  const { id, name, sentence, code, room } = entry;
+  const back = `/#${placeOf(id)}`;
+  return {
+    title: `${name} · Prism`,
+    description: sentence,
+    body: html`<main class="telling room-${id}">
+  <a class="back" href="${back}">All apps</a>
+  <header>
+    <h1 id="name-${id}">${name}</h1>
+    <p class="sentence">${sentence}</p>
+    ${(room.open || code) && html`<div class="links">${ways(entry)}</div>`}
+    ${room.note && html`<p class="note">${room.note}</p>`}
+  </header>
+  ${laptop(told, WIDE, 'eager')}
+  <div class="text">${story.map((block) => blockOf(block, pictures))}</div>
+  <a class="back" href="${back}">See the other apps</a>
+</main>`,
+  };
+};
+/** As wide as the page, less its edges. The styles stop it at 80rem. */
+const WIDE = '(max-width: 88em) 92vw, 80em';
+
+function blockOf(block: Block, pictures: Told['pictures']): Html {
+  switch (block.kind) {
+    case 'heading':
+      return html`<h2>${block.parts.map(partOf)}</h2>`;
+    case 'paragraph':
+      return html`<p>${block.parts.map(partOf)}</p>`;
+    case 'list':
+      return html`<ul>${block.items.map((item) => html`<li>${item.map(partOf)}</li>`)}</ul>`;
+    case 'picture': {
+      const picture = pictures.get(block.file);
+      if (!picture) throw new Error(`A story has no ${block.file}.`);
+      const { wide, narrow, width, height } = picture;
+      return html`<img src="${narrow}" srcset="${narrow} 780w, ${wide} 1440w" sizes="${WIDE}" alt="${block.shows}" width="${width}" height="${height}" loading="lazy" />`;
+    }
+  }
+}
+
+function partOf(part: Part): Html {
+  switch (part.kind) {
+    case 'text':
+      return html`${part.text}`;
+    case 'bold':
+      return html`<strong>${part.text}</strong>`;
+    case 'italic':
+      return html`<em>${part.text}</em>`;
+    case 'code':
+      return html`<code>${part.text}</code>`;
+    case 'link':
+      return html`<a href="${part.address}">${part.text}</a>`;
+  }
+}
 
 export const nothingHere: Page = {
   title: 'Nothing here · Prism',
@@ -81,7 +155,10 @@ export const roomStyles = (rooms: Shown[]): string =>
         ? `@font-face{font-family:"title-${id}";font-weight:100 900;font-display:swap;src:url("${title}") format("woff2")}\n`
         : '';
       const name = title ? `;--room-title:"title-${id}",var(--font-heading)` : '';
-      return `${font}.room-${id}{--room-ground:${colour(room.ground)};--room-text:${colour(room.text)}${name}}\n`;
+      const colours = `{--room-ground:${colour(room.ground)};--room-text:${colour(room.text)}${name}}\n`;
+      // The body has them too on the page of a story, for what a phone shows past the ends of it.
+      // A rule of its own, because a browser that cannot read `:has` skips all of a rule with it.
+      return `${font}.room-${id}${colours}body:has(>.room-${id})${colours}`;
     })
     .join('');
 

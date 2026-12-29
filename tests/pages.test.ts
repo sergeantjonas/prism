@@ -107,6 +107,56 @@ test('every picture and font of a room answers with its own type', async () => {
   }
 });
 
+test('a story has a page of its own, with text and pictures that the front does not have', async () => {
+  const front = (await ask('/')).body;
+  const { status, headers, body } = await ask('/lantern?from=a-chat');
+
+  expect(status).toBe(200);
+  expect(headers).toMatchObject({
+    'content-type': 'text/html; charset=utf-8',
+    'cache-control': 'no-cache',
+  });
+  expect(body).toContain('<title>Lantern · Prism</title>');
+  const text = 'knows when the <em>last</em> one is in';
+  expect(body).toContain(text);
+  expect(front).not.toContain(text);
+  expect(body).toContain('width="1440" height="800" loading="lazy"');
+  const pictures = [...new Set(body.match(/\/files\/[0-9a-f]+\.webp/g))];
+  // The two of the laptop are on the front too.
+  expect(pictures.filter((address) => !front.includes(address))).toHaveLength(2);
+  for (const address of pictures) expect((await ask(address)).status, address).toBe(200);
+});
+
+test('every room leads to its story, and the story back to that room', async () => {
+  const front = (await ask('/')).body;
+  const stories = [...front.matchAll(/class="story" id="[^"]+" href="([^"]+)"/g)];
+  expect(stories).toHaveLength(6);
+  for (const [, address = ''] of stories) {
+    const { status, body } = await ask(address);
+    expect(status, address).toBe(200);
+    expect(body).toContain(`<h1 id="name-${address.slice(1)}">`);
+    const [, room = ''] = /class="back" href="\/#([^"]+)"/.exec(body) ?? [];
+    expect(room).toBe(`room-${address.slice(1)}`);
+    expect(front).toContain(`id="${room}"`);
+  }
+});
+
+test('an app can have the name of something that every object has', async () => {
+  const app = madeUp.find(({ entry }) => entry.id === 'lantern');
+  if (!app) throw new Error('There is no Lantern.');
+  const portfolios = [{ ...app, entry: { ...app.entry, id: 'constructor' } }];
+  const odd = buildApp({ logger: false, portfolios });
+  expect((await odd.inject('/constructor')).body).toContain('<h1 id="name-constructor">');
+  expect((await odd.inject('/lantern')).statusCode).toBe(404);
+  await odd.close();
+});
+
+test('a picture that stays is not kept twice', () => {
+  const before = makeSite(madeUp).files;
+  const { files } = makeSite(readMadeUp(), before);
+  for (const [name, file] of files) expect(file, name).toBe(before.get(name));
+});
+
 test('the strip never has more than six pictures', () => {
   const [lantern] = madeUp.filter(({ entry }) => entry.id === 'lantern');
   if (!lantern) throw new Error('There is no Lantern.');
@@ -118,17 +168,26 @@ test('the strip never has more than six pictures', () => {
   expect(strip.match(/<img/g)).toHaveLength(6);
 });
 
-test.each(['/nothing', '/nothing/here', '/nothing?at=all', '/apiary'])(
-  '%s is a page that says so, with a 404',
-  async (path) => {
-    const { status, headers, body } = await ask(path);
+test.each([
+  '/nothing',
+  '/nothing/here',
+  '/nothing?at=all',
+  '/apiary',
+  // For the model only.
+  '/beacon',
+  '/constructor',
+  '/__proto__',
+  '/lantern/',
+  '/lantern/more',
+  '//lantern',
+])('%s is a page that says so, with a 404', async (path) => {
+  const { status, headers, body } = await ask(path);
 
-    expect(status).toBe(404);
-    expect(headers['content-type']).toBe('text/html; charset=utf-8');
-    expect(headers['cache-control']).toBe('no-store');
-    expect(body).toContain('<h1>Nothing here</h1>');
-  },
-);
+  expect(status).toBe(404);
+  expect(headers['content-type']).toBe('text/html; charset=utf-8');
+  expect(headers['cache-control']).toBe('no-store');
+  expect(body).toContain('<h1>Nothing here</h1>');
+});
 
 test.each(['/index.html', '/index%2ehtml', '/index.html?a', '/index.html.br', '/index.html.gz'])(
   '%s does not show the empty page',
@@ -155,6 +214,8 @@ const roomsAddress = makeSite(madeUp).styles;
 test.each([
   ['GET', '/', 200],
   ['HEAD', '/', 200],
+  ['GET', '/lantern', 200],
+  ['HEAD', '/lantern', 200],
   ['GET', '/nothing', 404],
   ['HEAD', '/nothing', 404],
   ['HEAD', '/index.html', 404],

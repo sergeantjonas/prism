@@ -63,8 +63,12 @@ A small part of Markdown: `##` headings, paragraphs, lists with `-`, `**bold**`,
 ![A week of evenings, with a bar for each](evening-1440.webp)
 ```
 
+The page of the story begins with the name, the sentence, the buttons and the picture of the laptop. On
+a wide window a heading stands beside its text, and a picture is as wide as the page. On a phone it is
+about 350 pixels wide, so a picture with large signs works best.
+
 Name the large picture, which GitHub then shows too. Prism finds the small one itself. HTML is shown as
-text. Bold, italic and links do not go inside each other.
+text. Bold, italic and links do not go inside each other. The words of a link have a letter or a number.
 
 ## A change to the form
 
