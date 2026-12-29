@@ -145,7 +145,7 @@ test('a room can have signs that mean something to `replace`', async () => {
   const name = "$& $' $1";
   const odd = buildApp({
     logger: false,
-    rooms: [{ id: 'odd', name, sentence: '.', ground: '#000000', text: '#ffffff' }],
+    rooms: madeUpRooms.map((entry) => ({ ...entry, name })),
   });
   expect((await odd.inject('/')).body).toContain('>$&#38; $&#39; $1</h2>');
   await odd.close();

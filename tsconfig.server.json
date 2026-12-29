@@ -1,4 +1,4 @@
 {
   "extends": "@vyoh/platform/tsconfig/server",
-  "include": ["src/server", "src/contract", "tests/**/*.test.ts", "vitest.config.ts"]
+  "include": ["src/server", "src/contract", "scripts", "tests/**/*.test.ts", "vitest.config.ts"]
 }

@@ -1,12 +1,10 @@
-import type { Room } from '../contract/room.ts';
+import { join } from 'node:path';
+import type { EntryWithRoom } from '../contract/entry.ts';
+import { loadPortfolio } from './folder.ts';
+
+const folder = join(import.meta.dirname, 'made-up/lantern/portfolio');
+const { entry } = loadPortfolio(folder);
+if (!entry.room) throw new Error('Lantern needs a room.');
 
 /** No real app: it stands here until the apps bring their own. */
-export const madeUpRooms: Room[] = [
-  {
-    id: 'lantern',
-    name: 'Lantern',
-    sentence: 'Keeps the light on for whoever comes home last.',
-    ground: '#f2b84b',
-    text: '#1c1408',
-  },
-];
+export const madeUpRooms: EntryWithRoom[] = [{ ...entry, room: entry.room }];

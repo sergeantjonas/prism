@@ -19,6 +19,7 @@
     "dev:web": "vite",
     "build": "vite build && platform compress dist/web",
     "start": "node src/server/main.ts",
+    "check-entry": "node scripts/check-entry.ts",
     "format": "biome check --write",
     "verify": "platform verify",
     "push": "platform push",

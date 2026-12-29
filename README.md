@@ -6,7 +6,7 @@ For own use, without support. It has no licence. The font Geist has its own, in
 `src/web/fonts/LICENSE`.
 
 The server makes every page as plain HTML, and there is no script in it. Vite only
-builds the styles. The one room that is there now is made up.
+builds the styles. The one room that is there now, Lantern, is made up.
 
 ## Working on it
 
@@ -16,6 +16,7 @@ You need pnpm and Docker. pnpm fetches the right Node itself: the version is in
 ```sh
 pnpm dev                # the pages on http://localhost:5173, the server behind them
 pnpm verify             # the checks a change has to pass
+pnpm check-entry <app>  # whether the portfolio/ of an app fits, see docs/entry.md
 pnpm format             # fixes formatting and what the linter can fix
 pnpm platform contract  # writes contract.json, after a change to a route that others use
 ```
@@ -68,10 +69,12 @@ how to release the hold.
 | ---------------- | -------------------------------------------------------------- |
 | `platform.jsonc` | name, address and audience of the project                      |
 | `contract.json`  | what other projects may use, written by a command              |
-| `src/contract/`  | what the site knows of an app                                  |
+| `src/contract/`  | the form of what an app says about itself                      |
 | `src/server/`    | the pages and the rooms in them                                |
 | `src/web/`       | the styles, with the look in `look.css`, and the font          |
+| `scripts/`       | `check-entry`                                                  |
 | `docs/look.md`   | what the look is for                                           |
+| `docs/entry.md`  | what an app keeps in its `portfolio/`                          |
 | `tests/`         | server tests (`*.test.ts`), page and image tests (`*.spec.ts`) |
 | `.github/`       | the pipeline, the same in every project                        |
 

@@ -1,0 +1,19 @@
+{
+  "form": 1,
+  "id": "lantern",
+  "name": "Lantern",
+  "sentence": "Keeps the light on for whoever comes home last.",
+  "runsOn": "first",
+  "code": "https://github.com/sergeantjonas/lantern",
+  "room": {
+    "order": 1,
+    "ground": "#f2b84b",
+    "text": "#1c1408",
+    "open": null,
+    "note": "Only I can open this one. The pictures have made-up data.",
+    "pictures": {
+      "laptop": "A dark hall with one lamp on, and a list that says who is still out.",
+      "phone": "The same hall on a phone, with a button that turns the lamp off."
+    }
+  }
+}

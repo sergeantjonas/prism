@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Server } from '@vyoh/server';
-import type { Room } from '../contract/room.ts';
+import type { EntryWithRoom } from '../contract/entry.ts';
 import { html } from './html.ts';
 import { front, nothingHere, type Page, roomStyles } from './view.ts';
 
 export type PagesOptions = {
-  rooms: Room[];
+  rooms: EntryWithRoom[];
   /** The `index.html` that the pages go into. Without one they have no styles. */
   template?: string | undefined;
 };

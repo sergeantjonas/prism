@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
-import type { Room } from '../src/contract/room.ts';
+import type { EntryWithRoom } from '../src/contract/entry.ts';
 import { Html, html } from '../src/server/html.ts';
+import { madeUpRooms } from '../src/server/rooms.ts';
 import { front, roomStyles } from '../src/server/view.ts';
 
 const EVIL = `"><img src=x onerror='alert(1)'>&amp;</title>`;
@@ -49,20 +50,22 @@ test('refuses a value anywhere else', () => {
 });
 
 test('a room with HTML in every field puts none in the page or in the styles', () => {
-  const good: Room = {
-    id: 'a',
-    name: 'A',
-    sentence: 'A.',
-    ground: '#000000',
-    text: '#ffffff',
+  const [good] = madeUpRooms as [EntryWithRoom];
+  const evil = {
+    ...good,
+    id: EVIL,
+    name: EVIL,
+    sentence: EVIL,
+    room: { ...good.room, note: EVIL, open: EVIL, ground: EVIL, text: EVIL },
   };
-  const evil: Room = { id: EVIL, name: EVIL, sentence: EVIL, ground: EVIL, text: EVIL };
 
   const page = front([evil]).body.text;
   expect(page).not.toContain('<img');
   expect(page.split(SAFE).length - 1).toBe(5);
 
-  for (const field of ['id', 'ground', 'text'] as const) {
-    expect(() => roomStyles([{ ...good, [field]: evil[field] }]), field).toThrow();
+  expect(() => roomStyles([{ ...good, id: EVIL }])).toThrow('id of a room');
+  for (const field of ['ground', 'text'] as const) {
+    const room = { ...good.room, [field]: EVIL };
+    expect(() => roomStyles([{ ...good, room }]), field).toThrow('not a colour');
   }
 });

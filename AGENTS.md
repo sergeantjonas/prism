@@ -18,6 +18,12 @@ What is unusual here. The README has the commands and the layout.
   text and between the double quotes of an attribute, and refuses it anywhere else. It
   does not check where a link leads, so do that before. It also refuses comments, scripts
   and styles: a script that is a file goes in `index.html`. `new Html(…)` keeps a text as it is, so give it only what our own code wrote.
+- **What an app says about itself is the text of a stranger.** Its form is in
+  `src/contract/entry.ts`, and only what `checkFiles` in `src/server/folder.ts` gives back may
+  reach a page. The page and `pnpm check-entry` use that same code. A change to the form costs a
+  change in the repo of every app: `docs/entry.md` says when its number goes up.
+- **The made-up room is `src/server/made-up/lantern/portfolio`,** a good folder like that of a
+  real app. The server does not start when it is wrong.
 - **The security policy refuses what is written in a page:** no `<style>`, no `style="…"`,
   no `<script>` with code, and nothing from another site. The colours of the rooms are
   therefore in a file that the server makes, `/files/rooms-<hash>.css`.
