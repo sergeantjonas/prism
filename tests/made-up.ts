@@ -1,7 +1,7 @@
-import { madeUp } from '../src/server/rooms.ts';
+import { readMadeUp } from '../src/server/rooms.ts';
 import type { Shown } from '../src/server/view.ts';
 
-const lantern = madeUp.find(({ entry }) => entry.id === 'lantern')?.entry;
+const lantern = readMadeUp().find(({ entry }) => entry.id === 'lantern')?.entry;
 if (!lantern?.room) throw new Error('There is no Lantern with a room.');
 
 /** A good room as the page gets it, for a test to change. */

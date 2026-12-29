@@ -5,8 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { buildApp } from '../src/server/app.ts';
-import { madeUp } from '../src/server/rooms.ts';
+import { readMadeUp } from '../src/server/rooms.ts';
 import { makeSite } from '../src/server/site.ts';
+
+const madeUp = readMadeUp();
 
 // A small copy of what the build makes.
 const webRoot = mkdtempSync(join(tmpdir(), 'prism-'));

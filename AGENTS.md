@@ -12,7 +12,8 @@ What is unusual here. The README has the commands and the layout.
   the image. Code elsewhere works on a laptop, and a route that loads it with
   `import()` fails only when it is live.
 - **There is no React.** The server makes each page with the functions in
-  `src/server/view.ts`, and `src/server/site.ts` puts all of it together once.
+  `src/server/view.ts`, and `src/server/site.ts` puts all of it together, at the start and again
+  when an app changed.
   Jonas chose this: a part that needs React later loads it by itself, on its own page.
 - **All HTML goes through `html` in `src/server/html.ts`,** which makes a value safe as
   text and between the double quotes of an attribute, and refuses it anywhere else. It
@@ -23,8 +24,20 @@ What is unusual here. The README has the commands and the layout.
   reach a page. The page and `pnpm check-entry` use that same code. A change to the form costs a
   change in the repo of every app: `docs/entry.md` says when its number goes up.
 - **The made-up rooms are in `src/server/made-up`,** each a good folder like that of a real app.
-  The server does not start when one is wrong. Ebb has the shortest texts, "Every recipe grandma
+  They stand on a laptop and in the tests, and `isReal` in `src/server/collecting.ts` keeps them off
+  the live site. Jonas wants to keep them. Ebb has the shortest texts, "Every recipe grandma
   had" the longest that pass, Lantern no address and no font, and Beacon is for the model only.
+- **What GitHub sends is checked before it is used,** in `src/server/github.ts` and `faults.ts`:
+  sizes and names before a download, the bytes against the hash that git lists, and no redirect is
+  followed. An address has only our own words, a name of a repo or a file that passed a pattern, and
+  hashes.
+- **No word from a repo goes to the log, pulse or Discord,** except its name. A fault is one of the
+  sentences in `FAULTS`, and an error of a library is never passed on: that of a query holds the
+  values, that of JSON a piece of the text.
+- **What is not clear changes nothing.** Throw `NoAnswer` for it. Only a fault of the folder itself is
+  a `Fault`, and only an answer that says so twice takes a room down.
+- **The collecting runs online, and on a laptop only with `EXAMPLE_SECRETS=false`.** Without a deploy
+  number nothing goes to pulse.
 - **The rooms slide with CSS alone,** and `src/web/rooms.ts` repairs what that hides: a button with
   the focus under the next room, and a room that is larger than the window. Without that script
   no room slides.
@@ -75,4 +88,18 @@ What is unusual here. The README has the commands and the layout.
   dependency that needs its script stops the install until it is listed there.
 - **A new pnpm version changes two things** in `packageManager`: the number and
   the hash behind it.
-- **Run `pnpm verify` before a commit.** Its last two checks need Docker.
+- **After a change in `src/server/db/schema.ts`, run `pnpm db:generate`** and
+  commit what it writes. A migration that is on `main` is never changed or
+  removed: a new one corrects it.
+- **Removing or renaming a column, or making one required, takes two merges,**
+  because the version from before still runs while a migration does. Read
+  "Migrations" in the README of `@vyoh/platform` first.
+- **These places are fixed:** `src/server/db/schema.ts`, which exports every
+  table, `src/server/db/migrations`, and `src/server/migrate.ts`, which the
+  deployer starts.
+- **`DATABASE_URL` is set for you,** by `pnpm dev`, in the tests and on the
+  server. Every test file has an empty database of its own.
+- **`drizzle-orm` and `drizzle-kit` have the exact version that `@vyoh/server`
+  asks for.** `pnpm platform update` sets them. Do not change them by hand.
+- **Run `pnpm verify` before a commit.** The checks `migrations`, `api`, `build` and `page` need
+  Docker.

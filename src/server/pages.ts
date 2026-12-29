@@ -1,15 +1,30 @@
 import { readFileSync } from 'node:fs';
 import type { Server } from '@vyoh/server';
+import type { FastifyReply } from 'fastify';
+import { codeOf } from './collect.ts';
 import type { Portfolio } from './folder.ts';
 import { html } from './html.ts';
-import { makeSite } from './site.ts';
+import { makeSite, type Site } from './site.ts';
 import type { Page } from './view.ts';
 
 export type PagesOptions = {
-  portfolios: readonly Portfolio[];
+  /** Reads the apps, also when they changed. */
+  read: () => Promise<readonly Portfolio[]>;
   /** The `index.html` that the pages go into. Without one they have no styles. */
   template?: string | undefined;
 };
+
+/** The pages as they are now. */
+export type Pages = {
+  /** Reads the apps the first time that someone asks, and again when that failed. */
+  current: () => Promise<Made>;
+  /** Makes all pages again. When that fails, those of before stay. */
+  reload: () => Promise<Made>;
+};
+type Made = { front: string; nothingHere: string; ids: string[]; files: Site['files'] };
+
+/** Whoever opened the page just before a change still loads the pictures of that page. */
+const KEEP_OLD_MS = 10 * 60_000;
 
 // The end and not a mark in the head: the build puts the styles of the site last, and the
 // colours of the rooms come after those, as in `pnpm dev`.
@@ -19,16 +34,26 @@ const BODY = '<!--body-->';
 // writes contract.json.
 const BARE = `<!doctype html><html lang="en"><head>${HEAD}<body>${BODY}</body></html>`;
 
-/** The pages, as plain HTML that is made once and kept in memory. */
-export const pages =
-  ({ portfolios, template }: PagesOptions) =>
-  async (app: Server): Promise<void> => {
+/** Makes the pages as plain HTML, and keeps them in memory until the apps change. */
+export function openPages({ read, template }: PagesOptions) {
+  let made: Made | undefined;
+  let before: Site['files'] | undefined;
+  let forgetBefore: NodeJS.Timeout | undefined;
+  let making: Promise<Made> | undefined;
+
+  const readShell = (): string => {
     const shell = template === undefined ? BARE : readFileSync(template, 'utf8');
     for (const place of [HEAD, BODY]) {
       if (shell.split(place).length !== 2)
         throw new Error(`${template ?? 'The bare page'} needs one ${place}.`);
     }
+    return shell;
+  };
+
+  const make = async (): Promise<Made> => {
+    const portfolios = await read();
     const site = makeSite(portfolios);
+    const shell = readShell();
     const fill = ({ title, description, body }: Page): string => {
       const head = html`<title>${title}</title>
     <meta name="description" content="${description}" />
@@ -36,11 +61,66 @@ export const pages =
       // Functions, because a text such as $& means something to `replace`.
       return shell.replace(HEAD, () => `${head.text}\n  ${HEAD}`).replace(BODY, () => body.text);
     };
-    const frontPage = fill(site.front);
-    const nothingHerePage = fill(site.nothingHere);
+    const next: Made = {
+      front: fill(site.front),
+      nothingHere: fill(site.nothingHere),
+      ids: portfolios.map(({ entry }) => entry.id),
+      files: site.files,
+    };
+    clearTimeout(forgetBefore);
+    // What was taken down has to be gone at once.
+    before = made?.ids.every((id) => next.ids.includes(id)) ? made.files : undefined;
+    forgetBefore = setTimeout(() => {
+      before = undefined;
+    }, KEEP_OLD_MS).unref();
+    made = next;
+    return next;
+  };
+
+  // One after another, so an older reading never takes the place of a newer one.
+  const reload = (): Promise<Made> => {
+    const next = making ? making.then(make, make) : make();
+    making = next;
+    const done = () => {
+      if (making === next) making = undefined;
+    };
+    next.then(done, done);
+    return next;
+  };
+  const current = async (): Promise<Made> => made ?? (await (making ?? reload()));
+
+  const routes = async (app: Server): Promise<void> => {
+    readShell();
+    let isFailing = false;
+    const ask = async (reply: FastifyReply): Promise<Made | undefined> => {
+      try {
+        const now = await current();
+        isFailing = false;
+        return now;
+      } catch (error) {
+        // Every visitor gets here while the database is away, so only the first is in the log.
+        if (!isFailing) app.log.error({ code: codeOf(error) }, 'the apps cannot be read');
+        isFailing = true;
+        reply
+          .code(503)
+          .header('cache-control', 'no-store')
+          .header('retry-after', '5')
+          .type('text/plain; charset=utf-8')
+          .send('Not ready yet. Try again in a moment.\n');
+        return undefined;
+      }
+    };
+    // So the first visitor does not wait for it. When it fails, the next visitor tries again.
+    app.addHook('onListen', async () => {
+      current().catch(() => {});
+    });
+    app.addHook('onClose', async () => clearTimeout(forgetBefore));
 
     app.get<{ Params: { name: string } }>('/files/:name', async (request, reply) => {
-      const file = site.files.get(request.params.name);
+      const now = await ask(reply);
+      if (!now) return reply;
+      const { name } = request.params;
+      const file = now.files.get(name) ?? before?.get(name);
       if (!file) return reply.callNotFound();
       return reply
         .type(file.type)
@@ -48,22 +128,31 @@ export const pages =
         .send(file.body);
     });
 
-    app.get('/', async (_request, reply) =>
-      reply.type('text/html; charset=utf-8').header('cache-control', 'no-cache').send(frontPage),
-    );
+    app.get('/', async (_request, reply) => {
+      const now = await ask(reply);
+      if (!now) return reply;
+      return reply
+        .type('text/html; charset=utf-8')
+        .header('cache-control', 'no-cache')
+        .send(now.front);
+    });
 
     // The platform gives index.html to any address that could be a page.
     app.get('/*', async (request, reply) => {
       const path = request.url.split('?', 1)[0] ?? '';
       const isFile = path.slice(path.lastIndexOf('/') + 1).includes('.');
       if (path === '/api' || path.startsWith('/api/') || isFile) return reply.callNotFound();
+      const now = await ask(reply);
+      if (!now) return reply;
       return reply
         .code(404)
         .type('text/html; charset=utf-8')
         .header('cache-control', 'no-store')
-        .send(nothingHerePage);
+        .send(now.nothingHere);
     });
   };
+  return { current, reload, routes };
+}
 
 /**
  * Keeps the empty page away from visitors. The platform has a route for every built file,

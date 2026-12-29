@@ -15,12 +15,13 @@
   },
   "scripts": {
     "dev": "platform dev",
-    "dev:server": "node --watch src/server/main.ts --dev",
+    "dev:server": "platform database run node --watch src/server/main.ts --dev",
     "dev:web": "vite",
     "build": "vite build && platform compress dist/web",
     "start": "node src/server/main.ts",
     "check-entry": "node scripts/check-entry.ts",
     "format": "biome check --write",
+    "db:generate": "drizzle-kit generate",
     "verify": "platform verify",
     "push": "platform push",
     "deploy": "platform deploy"
@@ -30,15 +31,19 @@
     "@biomejs/biome": "2.6.12",
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
     "@vyoh/platform": "0.13.0",
     "@vyoh/ui": "0.13.0",
+    "drizzle-kit": "1.0.0-rc.6",
     "typescript": "7.1.2",
     "vite": "8.4.6",
     "vitest": "5.1.2"
   },
   "dependencies": {
     "@vyoh/server": "0.13.0",
+    "drizzle-orm": "1.0.0-rc.6",
     "fastify": "5.12.10",
+    "pg": "8.23.1",
     "zod": "4.6.7"
   }
 }

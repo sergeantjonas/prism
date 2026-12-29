@@ -6,7 +6,10 @@ For own use, without support. It has no licence. The font Geist has its own, in
 `src/web/fonts/LICENSE`.
 
 The server makes every page as plain HTML. Vite only builds the styles and one small
-script. All rooms that are there now are made up.
+script. Every hour the server looks on GitHub for the folder `portfolio/` in each public repo,
+and keeps a copy of it in its database. So an app changes its own room, without a deploy here.
+
+The rooms on a laptop and in the tests are made up.
 
 ## Working on it
 
@@ -19,10 +22,15 @@ pnpm verify             # the checks a change has to pass
 pnpm check-entry <app>  # whether the portfolio/ of an app fits, see docs/entry.md
 pnpm format             # fixes formatting and what the linter can fix
 pnpm platform contract  # writes contract.json, after a change to a route that others use
+pnpm db:generate        # writes a migration, after a change to a table
 ```
 
 `pnpm dev` gives the server a free port, so two projects can run at once. The page
 of the second one is then on the next port, which Vite prints.
+
+To see the real apps on a laptop, start it with `EXAMPLE_SECRETS=false pnpm dev`. It then asks
+GitHub at every start and every hour, which allows 60 questions an hour without a key. The first
+time takes about 30. What pulse would hear is a line in the log.
 
 `pnpm verify` stops at the first check that fails. A name runs one check alone,
 such as `pnpm verify api`. The checks are:
@@ -43,6 +51,38 @@ The last one fetches both browsers the first time, about 170 MB.
 In a project that uses the contract of another one, `copies` comes after
 `contract`: the other project still does what the copy says. The README of
 `@vyoh/platform` says how to take one over.
+
+Between `contract` and `api` comes `migrations`: the migrations make the tables
+that the code names, and the version from before can work after each of them.
+
+## The collecting
+
+What an app keeps in its repo is in `docs/entry.md`. This is what happens with it:
+
+- **Every hour, and at every start,** the server asks for the list of repos, and looks only at those
+  that changed. It takes all files from one commit, checks them, and replaces the copy as a whole.
+- **A folder that is wrong changes nothing.** The last good copy stays, and pulse hears which repo it
+  is and what kind of fault, never a word from the repo. `pnpm check-entry` says exactly what is wrong.
+- **No clear answer changes nothing either.** Pulse then hears nothing, and calls the next fact late
+  after two and a half hours. The second hour in a row it hears that there was no answer. The log says why, once.
+- **To take an app down,** remove its folder: that counts within the hour. With a restart of the site it
+  counts after about a minute, because GitHub has to say twice that it is gone. When its own repo
+  cannot help, put the name of the repo in `src/server/hidden.ts`, merge and deploy.
+- **A picture that was replaced** still answers at its old address for ten minutes, for who has the
+  page open. One of an app that was taken down is gone at once.
+
+## The database
+
+It is Postgres, in Docker on this machine. `pnpm dev` starts it and runs the
+migrations that wait. Its data stays until `pnpm platform database reset`. The
+tests have databases of their own. Everything in it can be collected again, except
+what is no longer on GitHub.
+
+To change a table, change `src/server/db/schema.ts`, run `pnpm db:generate`, and
+commit the folder that this writes. `pnpm dev` runs it the next time it starts.
+While a migration runs on the server, the version from before still answers. So
+removing, renaming or requiring a column takes two merges. The README of
+`@vyoh/platform` says how, under "Migrations".
 
 ## The pipeline
 
@@ -70,7 +110,7 @@ how to release the hold.
 | `platform.jsonc` | name, address and audience of the project                      |
 | `contract.json`  | what other projects may use, written by a command              |
 | `src/contract/`  | the form of what an app says about itself                      |
-| `src/server/`    | the pages and the rooms in them                                |
+| `src/server/`    | the pages, the collecting and its tables                       |
 | `src/web/`       | the styles, with the look in `look.css`, and the font          |
 | `scripts/`       | `check-entry`                                                  |
 | `docs/look.md`   | what the look is for                                           |
