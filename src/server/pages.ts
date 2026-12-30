@@ -158,6 +158,12 @@ export function openPages({ read, template }: PagesOptions) {
           .header('cache-control', 'no-cache')
           .send(story);
       }
+      // Someone types or pastes a link that way. Only the id of an app goes in the address, and
+      // the form allows no slash in one, so this never leads to another site.
+      const id = path.endsWith('/') ? path.slice(1, -1) : '';
+      if (now.stories.has(id)) {
+        return reply.header('cache-control', 'no-cache').redirect(`/${id}`, 308);
+      }
       return reply
         .code(404)
         .type('text/html; charset=utf-8')

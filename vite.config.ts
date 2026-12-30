@@ -46,7 +46,7 @@ function pagesFromServer(): Plugin {
 async function ask(path: string): Promise<Response> {
   for (let tries = 0; ; tries += 1) {
     try {
-      return await fetch(server + path);
+      return await fetch(server + path, { redirect: 'manual' });
     } catch (error) {
       if (tries === 50) throw error;
       await sleep(100);

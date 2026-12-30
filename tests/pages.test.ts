@@ -127,6 +127,21 @@ test('a story has a page of its own, with text and pictures that the front does 
   for (const address of pictures) expect((await ask(address)).status, address).toBe(200);
 });
 
+test.each([
+  ['GET', '/lantern/'],
+  ['HEAD', '/lantern/'],
+  ['GET', '/lantern/?from=//example.org/'],
+])('%s %s goes on to the address without the slash', async (method, path) => {
+  const { status, headers } = await ask(path, method);
+
+  expect(status).toBe(308);
+  expect(headers).toMatchObject({
+    location: '/lantern',
+    'x-robots-tag': 'noindex',
+    'cache-control': 'no-cache',
+  });
+});
+
 test('every room leads to its story, and the story back to that room', async () => {
   const front = (await ask('/')).body;
   const stories = [...front.matchAll(/class="story" id="[^"]+" href="([^"]+)"/g)];
@@ -147,7 +162,9 @@ test('an app can have the name of something that every object has', async () => 
   const portfolios = [{ ...app, entry: { ...app.entry, id: 'constructor' } }];
   const odd = buildApp({ logger: false, portfolios });
   expect((await odd.inject('/constructor')).body).toContain('<h1 id="name-constructor">');
-  expect((await odd.inject('/lantern')).statusCode).toBe(404);
+  expect((await odd.inject('/constructor/')).headers.location).toBe('/constructor');
+  for (const path of ['/lantern', '/lantern/'])
+    expect((await odd.inject(path)).statusCode, path).toBe(404);
   await odd.close();
 });
 
@@ -177,13 +194,24 @@ test.each([
   '/beacon',
   '/constructor',
   '/__proto__',
-  '/lantern/',
+  '/nothing/',
+  '/beacon/',
+  '/constructor/',
+  '/lantern//',
+  '//lantern/',
+  '//example.org/',
+  '//',
+  'http://example.org/lantern/',
+  '/%2fexample.org/',
+  '/%2flantern/',
+  '/lantern%2f',
   '/lantern/more',
   '//lantern',
 ])('%s is a page that says so, with a 404', async (path) => {
   const { status, headers, body } = await ask(path);
 
   expect(status).toBe(404);
+  expect(headers.location).toBeUndefined();
   expect(headers['content-type']).toBe('text/html; charset=utf-8');
   expect(headers['cache-control']).toBe('no-store');
   expect(body).toContain('<h1>Nothing here</h1>');

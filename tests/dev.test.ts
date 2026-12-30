@@ -41,6 +41,10 @@ test('shows the rooms, and what is not there as the server does', async () => {
   const [styles = ''] = /\/files\/rooms-[0-9a-f]+\.css/.exec(body) ?? [];
   expect((await fetch(address + styles)).status).toBe(200);
 
+  const slash = await fetch(`${address}/lantern/`, { redirect: 'manual' });
+  expect(slash.status).toBe(308);
+  expect(slash.headers.get('location')).toBe('/lantern');
+
   const nothing = await fetch(`${address}/nothing`);
   expect(nothing.status).toBe(404);
   expect(await nothing.text()).toContain('Nothing here');

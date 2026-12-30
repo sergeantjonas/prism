@@ -42,8 +42,8 @@ What is unusual here. The README has the commands and the layout.
   the focus under the next room, and a room that is larger than the window. Without that script
   no room slides.
 - **A story is at `/<id>`,** looked up in a `Map` by the route for all other addresses, because apps
-  come and go while the server runs. An app for the model only has no such page. The way back
-  leads to `/#room-<id>`.
+  come and go while the server runs. With a slash at the end it goes on to that address. An app
+  for the model only has no such page. The way back leads to `/#room-<id>`.
 - **Before someone scrolls on the front, only the strip loads.** The pictures of the rooms wait outside their
   frames in the styles, because Chromium loads those of the next two rooms at once, also with
   `loading="lazy"`. So a picture of the whole page, taken without scrolling, has empty frames.
