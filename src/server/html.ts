@@ -9,7 +9,7 @@ export class Html {
   }
 }
 
-type Value = Html | string | number | null | undefined | readonly Value[];
+type Value = Html | string | number | false | null | undefined | readonly Value[];
 
 /**
  * Makes HTML from a template, with every value safe as text or between the double quotes of
@@ -68,7 +68,7 @@ function canTakeValue({ in: where, tag, quote }: Place): boolean {
 }
 
 function write(value: Value): string {
-  if (value === null || value === undefined) return '';
+  if (value === null || value === undefined || value === false) return '';
   if (value instanceof Html) return value.text;
   if (Array.isArray(value)) return value.map(write).join('');
   if (typeof value === 'object') throw new Error('An object cannot be written in a page.');

@@ -1,5 +1,7 @@
 import { gzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
+import { readJpeg } from '../src/server/media.ts';
+import { modelOf } from '../src/server/model.ts';
 import { front, roomStyles, type Shown } from '../src/server/view.ts';
 import { shownRoom } from './made-up.ts';
 
@@ -34,6 +36,23 @@ test('the page is checked on every visit, and its files are kept', async ({ requ
       'x-robots-tag': 'noindex',
     });
   }
+});
+
+test('every page names a picture for who shares its link, and that picture answers', async ({
+  request,
+}) => {
+  const named: string[] = [];
+  for (const path of ['/', '/lantern', '/ebb', '/nothing-here']) {
+    const text = await (await request.get(path)).text();
+    const [, picture = ''] =
+      /property="og:image" content="https:\/\/prism\.vyoh\.gg([^"]+)"/.exec(text) ?? [];
+    const file = await request.get(picture);
+    expect(file.status(), path).toBe(200);
+    expect(file.headers()['content-type']).toBe('image/jpeg');
+    expect(readJpeg(await file.body())).toEqual({ width: 1200, height: 630 });
+    named.push(picture);
+  }
+  expect(new Set(named).size).toBe(3);
 });
 
 test('no answer is for search engines', async ({ request }) => {
@@ -93,12 +112,20 @@ test('ten rooms with the longest texts are at most 30 kB of HTML, styles and scr
         laptop: { wide: file(), narrow: file() },
         phone: { wide: file(), narrow: file() },
         strip: file(),
+        share: file(),
         title: `/files/${letters(16)}.woff2`,
       },
     };
   });
   // The head of the page counts too, and the rooms that it has now come on top.
-  const parts = [text, front(rooms).body.text, roomStyles(rooms), ...files];
+  const model = modelOf(rooms, []);
+  const parts = [
+    text,
+    front(rooms, model.room, '').body.text,
+    roomStyles(rooms),
+    model.styles,
+    ...files,
+  ];
   const bytes = parts.reduce((sum, part) => sum + gzipSync(part).length, 0);
   expect(bytes).toBeLessThanOrEqual(30_000);
 });

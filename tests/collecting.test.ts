@@ -56,6 +56,12 @@ test('a change in a repo shows without a deploy, and so does taking down', async
   const [picture = ''] = /\/files\/[0-9a-f]+\.webp/.exec(first) ?? [];
   expect((await fetch(address + styles)).status).toBe(200);
 
+  // One for the model only stands in it, beside what was there.
+  github.push(2, 'beacon', filesOf('beacon'));
+  expect(await until(front, has('id="model-app-beacon"'))).toContain('id="model-app-lantern"');
+  github.push(2, 'beacon', null);
+  expect(await until(front, hasNot('id="model-app-beacon"'))).toContain('id="model-app-lantern"');
+
   github.push(1, 'lantern', null);
   await until(front, hasNot('Lantern'));
   expect((await fetch(address + picture)).status).toBe(404);

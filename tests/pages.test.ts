@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -142,9 +142,43 @@ test.each([
   });
 });
 
+test('every page says what a chat shows with its link', async () => {
+  // Without its comments, because it is JSON with those.
+  const project = readFileSync(join(import.meta.dirname, '../platform.jsonc'), 'utf8');
+  const home = `https://${/"address": "([^"]+)"/.exec(project)?.[1]}`;
+  const pictures = new Set<string>();
+  for (const [path, title, description] of [
+    ['/', 'Jonas Sergeant builds apps', 'The apps that Jonas Sergeant made'],
+    ['/lantern', 'Lantern · Prism', 'Keeps the light on for whoever comes home last.'],
+    ['/ebb', 'Ebb · Prism', 'Tells the tide.'],
+  ] as const) {
+    const { body } = await ask(path);
+    const said = (name: string) =>
+      new RegExp(`<meta property="og:${name}" content="([^"]*)"`).exec(body)?.[1] ?? '';
+    expect(said('title')).toBe(title);
+    expect(said('description')).toContain(description);
+    expect(said('url')).toBe(home + path);
+    const picture = said('image');
+    expect(picture.startsWith(`${home}/files/`), picture).toBe(true);
+    pictures.add(picture);
+    const { status, headers } = await ask(picture.slice(home.length));
+    expect(status, path).toBe(200);
+    expect(headers['content-type']).toBe('image/jpeg');
+  }
+  expect(pictures.size).toBe(3);
+});
+
+test('the model has every app, and one without a room has no link', () => {
+  const [, model = ''] = makeSite(madeUp).front.body.text.split('id="model"');
+  for (const { entry } of madeUp) expect(model).toContain(`id="model-app-${entry.id}"`);
+  const [, beacon = ''] = model.split('id="model-app-beacon"');
+  expect(beacon.split('</li>')[0]).not.toContain('<a');
+  expect(makeSite([]).front.body.text).not.toContain('id="model"');
+});
+
 test('every room leads to its story, and the story back to that room', async () => {
   const front = (await ask('/')).body;
-  const stories = [...front.matchAll(/class="story" id="[^"]+" href="([^"]+)"/g)];
+  const stories = [...front.matchAll(/class="story" id="story-[^"]+" href="([^"]+)"/g)];
   expect(stories).toHaveLength(6);
   for (const [, address = ''] of stories) {
     const { status, body } = await ask(address);

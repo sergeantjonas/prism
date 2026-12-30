@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { type Portfolio, storyPictures } from './folder.ts';
 import { readWebp } from './media.ts';
+import { modelOf } from './model.ts';
 import { front, nothingHere, type Page, roomStyles, storyPage, type Told } from './view.ts';
 
 /** All that the site says, made once and kept in memory. */
@@ -14,10 +17,13 @@ export type Site = {
   /** What is under `/files/`, by its name there. */
   files: ReadonlyMap<string, SiteFile>;
 };
+/** The picture of a link to the front. `pnpm share-picture` takes it. */
+const ownPicture = readFileSync(join(import.meta.dirname, 'share.jpg'));
+
 export type SiteFile = { type: string; body: string | Uint8Array };
 
 /**
- * Makes the site from what the apps say. An app without a room is not on the front. A file that
+ * Makes the site from what the apps say. An app without a room stands in the model only. A file that
  * is among `before` too is taken from there, so a page that stays does not keep its pictures twice.
  */
 export function makeSite(portfolios: readonly Portfolio[], before?: Site['files']): Site {
@@ -45,6 +51,7 @@ export function makeSite(portfolios: readonly Portfolio[], before?: Site['files'
         laptop: { wide: picture('laptop-1440.webp'), narrow: picture('laptop-960.webp') },
         phone: { wide: picture('phone-780.webp'), narrow: picture('phone-390.webp') },
         strip: picture('strip-360.webp'),
+        share: keep(bytesOf('share.jpg'), 'image/jpeg', '.jpg'),
         title: title ? keep(title, 'font/woff2', '.woff2') : null,
       };
       const pictures = storyPictures(story).map(({ wide, narrow }) => {
@@ -57,7 +64,27 @@ export function makeSite(portfolios: readonly Portfolio[], before?: Site['files'
     // By id when two have the same number, so the order never depends on who came first.
     .sort(({ entry: a }, { entry: b }) => a.room.order - b.room.order || (a.id < b.id ? -1 : 1));
 
-  const styles = keep(roomStyles(rooms), 'text/css; charset=utf-8', '.css', 'rooms-');
+  const bare = portfolios
+    .map(({ entry }) => entry)
+    .filter(({ room }) => !room)
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+
+  // Before GitHub answered for the first time there is nothing to stand on the servers.
+  const model = rooms.length + bare.length > 0 ? modelOf(rooms, bare) : null;
+
+  const styles = keep(
+    roomStyles(rooms) + (model?.styles ?? ''),
+    'text/css; charset=utf-8',
+    '.css',
+    'rooms-',
+  );
   const stories = new Map(rooms.map((told) => [told.entry.id, storyPage(told)]));
-  return { front: front(rooms), stories, nothingHere, styles, files };
+  const share = keep(ownPicture, 'image/jpeg', '.jpg');
+  return {
+    front: front(rooms, model?.room ?? null, share),
+    stories,
+    nothingHere: nothingHere(share),
+    styles,
+    files,
+  };
 }

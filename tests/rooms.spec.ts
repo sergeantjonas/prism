@@ -33,7 +33,9 @@ for (const size of windows) {
   test(`no button with the focus is covered on ${size.name}`, async ({ page }) => {
     await open(page, size);
     const covered = await page.evaluate(async () => {
-      const links = [...document.querySelectorAll<HTMLElement>('.links a')];
+      const links = [...document.querySelectorAll<HTMLElement>('.links a')].filter((link) =>
+        link.checkVisibility(),
+      );
       const frames = () =>
         new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
       const isCovered = (link: HTMLElement) => {
@@ -59,17 +61,19 @@ for (const size of windows) {
           if (!link.matches(':focus-visible') || isCovered(link)) found.push(`${way}: ${link.id}`);
         }
       }
-      return { links: links.length, found };
+      return { rooms: links.filter((link) => link.closest('.room')).length, found };
     });
-    expect(covered).toEqual({ links: 16, found: [] });
+    expect(covered).toEqual({ rooms: 16, found: [] });
   });
 
   test(`no room is cut off or too wide on ${size.name}`, async ({ page }) => {
     await open(page, size);
     const rooms = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>('.opening, .room')].map((room) => {
+      [...document.querySelectorAll<HTMLElement>('.opening, .room, .model')].map((room) => {
         const edge = room.getBoundingClientRect();
-        const texts = [...room.querySelectorAll('h1, h2, p, a')];
+        const texts = [...room.querySelectorAll('h1, h2, h3, h4, p, a')].filter((text) =>
+          text.checkVisibility(),
+        );
         return {
           name: room.className,
           slides: getComputedStyle(room).position === 'sticky',
@@ -83,7 +87,7 @@ for (const size of windows) {
         };
       }),
     );
-    expect(rooms).toHaveLength(7);
+    expect(rooms).toHaveLength(8);
     for (const { name, slides, fits, lost } of rooms) {
       expect(slides, name).toBe(size.height >= 620 && fits);
       expect(lost, name).toBe(0);
@@ -157,7 +161,7 @@ async function halfWay(page: Page) {
   await drawn(page);
   return page.evaluate(() => ({
     moved: getComputedStyle(document.querySelector('.laptop') as Element).transform !== 'none',
-    sliding: [...document.querySelectorAll('.opening, .room')].filter(
+    sliding: [...document.querySelectorAll('.opening, .room, .model')].filter(
       (room) => getComputedStyle(room).position === 'sticky',
     ).length,
     // One that follows the scrolling has another kind of timeline.
@@ -171,7 +175,7 @@ test('the pictures move in with their room, unless someone asked for less moveme
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  expect(await halfWay(page)).toMatchObject({ moved: true, sliding: 7 });
+  expect(await halfWay(page)).toMatchObject({ moved: true, sliding: 8 });
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');

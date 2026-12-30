@@ -58,10 +58,19 @@ for (const { name, address, heading } of pages) {
     await page.goto(address);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
 
+    // A text that gets its font while this measures has moved, and then stands on something else.
+    await page.evaluate(() => document.fonts.ready.then(() => {}));
+    // Until someone scrolls the pictures wait under the texts, where only their frame hides them.
+    await page.evaluate(async () => {
+      scrollTo(0, 2);
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    });
     const { violations, incomplete } = await new AxeBuilder({ page }).analyze();
     expect(violations).toEqual([]);
     const notMeasured = incomplete.flatMap(({ nodes }) => nodes.map(({ html }) => html));
-    expect(notMeasured.filter((element) => !/^<(h1|p)>/.test(element))).toEqual([]);
+    // Nor the names on the fronts in the model, which are the two colours of a room again.
+    const known = /^<(h1|p)>|^<span class="front"/;
+    expect(notMeasured.filter((element) => !known.test(element))).toEqual([]);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

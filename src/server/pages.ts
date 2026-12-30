@@ -29,6 +29,12 @@ type Made = {
   files: Site['files'];
 };
 
+/**
+ * A chat asks for the picture of a link itself, so it needs the whole address. It is that of
+ * `platform.jsonc`, also on a laptop.
+ */
+const HOME = 'https://prism.vyoh.gg';
+
 /** Whoever opened the page just before a change still loads the pictures of that page. */
 const KEEP_OLD_MS = 10 * 60_000;
 
@@ -59,9 +65,19 @@ export function openPages({ read, template }: PagesOptions) {
   const make = async (): Promise<Made> => {
     const site = makeSite(await read(), made?.files);
     const shell = readShell();
-    const fill = ({ title, description, body }: Page): string => {
+    const fill = ({ title, description, address, picture, body }: Page): string => {
       const head = html`<title>${title}</title>
     <meta name="description" content="${description}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Prism" />
+    <meta property="og:title" content="${title}" />
+    <meta property="og:description" content="${description}" />
+    ${address && html`<meta property="og:url" content="${HOME}${address}" />`}
+    <meta property="og:image" content="${HOME}${picture}" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="${site.styles}" />`;
       // Functions, because a text such as $& means something to `replace`.
       return shell.replace(HEAD, () => `${head.text}\n  ${HEAD}`).replace(BODY, () => body.text);

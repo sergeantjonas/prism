@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { Html, html } from '../src/server/html.ts';
+import { modelOf } from '../src/server/model.ts';
 import { type Block, type Part, readStory } from '../src/server/story.ts';
 import { front, roomStyles, type Shown, storyPage } from '../src/server/view.ts';
 import { shownRoom } from './made-up.ts';
@@ -15,7 +16,9 @@ test('makes a value safe, also in a list and from an object that looks like HTML
 });
 
 test('keeps what the code made itself, and leaves out what is not there', () => {
-  expect(html`${html`<b>${1}</b>`}${new Html('<i>')}${null}${undefined}`.text).toBe('<b>1</b><i>');
+  expect(html`${html`<b>${1}</b>`}${new Html('<i>')}${null}${undefined}${false}`.text).toBe(
+    '<b>1</b><i>',
+  );
 });
 
 test('takes a value as text and between double quotes', () => {
@@ -63,15 +66,25 @@ test('a room with HTML in every field puts none in the page or in the styles', (
   const entry = { ...shownRoom.entry, id: evil('id'), code: evil('code'), room };
   const texts = { name: evil('name'), sentence: evil('sentence') };
 
-  const page = front([{ ...shownRoom, entry: { ...entry, ...texts } }]).body.text;
-  expect(page).not.toContain('<img src=x');
-  expect(page).not.toContain(EVIL);
-  for (const field of ['id', 'name', 'sentence', 'note', 'open', 'code', 'laptop', 'phone'])
-    expect(page, field).toContain(`${SAFE}${field}`);
+  const good = shownRoom.entry;
+  const page = front([{ ...shownRoom, entry: { ...entry, ...texts } }], null, '/files/g.jpg').body
+    .text;
+  // The model refuses such an id for its styles, so there only the rest is tried.
+  const bare = { ...good, id: 'bare', name: evil('bare'), sentence: evil('says'), room: null };
+  const inModel = { ...shownRoom, entry: { ...entry, ...texts, id: 'odd' } };
+  const model = modelOf([inModel], [bare]).room.text;
+  for (const [text, fields] of [
+    [page, ['id', 'name', 'sentence', 'note', 'open', 'code', 'laptop', 'phone']],
+    [model, ['name', 'sentence', 'open', 'code', 'bare', 'says']],
+  ] as const) {
+    expect(text).not.toContain('<img src=x');
+    expect(text).not.toContain(EVIL);
+    for (const field of fields) expect(text, field).toContain(`${SAFE}${field}`);
+  }
 
   const styles = (change: Partial<Shown>) => () => roomStyles([{ ...shownRoom, ...change }]);
-  const good = shownRoom.entry;
   expect(styles({ entry: { ...good, id: EVIL } })).toThrow('id of a room');
+  expect(() => modelOf([], [{ ...good, id: EVIL }])).toThrow('id of a block');
   // Alone in its rule: a browser that cannot read `:has` skips all of a rule with it.
   expect(styles({})()).toMatch(/^\.room-lantern\{--room-ground/m);
   expect(styles({ files: { ...shownRoom.files, title: EVIL } })).toThrow('address of a font');

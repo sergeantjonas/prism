@@ -3,7 +3,7 @@
   "id": "verso",
   "name": "Verso",
   "sentence": "Swaps the books we finished with the people next door.",
-  "runsOn": "first",
+  "runsOn": "outside",
   "code": "https://github.com/sergeantjonas/verso",
   "room": {
     "order": 6,

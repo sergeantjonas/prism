@@ -11,6 +11,7 @@ export const shownRoom: Shown = {
     laptop: { wide: '/files/a.webp', narrow: '/files/b.webp' },
     phone: { wide: '/files/c.webp', narrow: '/files/d.webp' },
     strip: '/files/e.webp',
+    share: '/files/g.jpg',
     title: '/files/f.woff2',
   },
 };

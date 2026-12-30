@@ -20,6 +20,7 @@
     "build": "vite build && platform compress dist/web",
     "start": "node src/server/main.ts",
     "check-entry": "node scripts/check-entry.ts",
+    "share-picture": "node scripts/share-picture.ts",
     "format": "biome check --write",
     "db:generate": "drizzle-kit generate",
     "verify": "platform verify",

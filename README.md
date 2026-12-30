@@ -21,6 +21,7 @@ You need pnpm and Docker. pnpm fetches the right Node itself: the version is in
 pnpm dev                # the pages on http://localhost:5173, the server behind them
 pnpm verify             # the checks a change has to pass
 pnpm check-entry <app>  # whether the portfolio/ of an app fits, see docs/entry.md
+pnpm share-picture <address>  # takes the picture of a link to the front, see below
 pnpm format             # fixes formatting and what the linter can fix
 pnpm platform contract  # writes contract.json, after a change to a route that others use
 pnpm db:generate        # writes a migration, after a change to a table
@@ -55,6 +56,13 @@ In a project that uses the contract of another one, `copies` comes after
 
 Between `contract` and `api` comes `migrations`: the migrations make the tables
 that the code names, and the version from before can work after each of them.
+
+## The picture of a shared link
+
+A link to a story shows the `share.jpg` of its app. The front has its own, `src/server/share.jpg`, which
+does not follow the apps by itself. To take it again, start `EXAMPLE_SECRETS=false pnpm dev`,
+wait until the real rooms are there, and run `pnpm share-picture http://localhost:5173`. Jonas looks at
+it before it is committed, because it has the pictures of the apps in it.
 
 ## The collecting
 

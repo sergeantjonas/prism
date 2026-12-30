@@ -1,7 +1,9 @@
+import './model.ts';
+
 // The rooms slide with CSS alone. This only keeps in sight what that would hide, so without it
 // they follow each other as a normal page: the styles wait for the class `slides`.
 
-const rooms = [...document.querySelectorAll<HTMLElement>('.opening, .room')];
+const rooms = [...document.querySelectorAll<HTMLElement>('.opening, .room, .model')];
 
 // A room that is larger than the window would stop sliding with its end still below it.
 const measure = () => {
@@ -19,7 +21,7 @@ addEventListener('resize', measure);
 addEventListener('focusin', ({ target }) => {
   // Only for the keyboard: moving the page under a click would make it miss.
   if (!(target instanceof Element) || !target.matches(':focus-visible')) return;
-  const room = target.closest<HTMLElement>('.room');
+  const room = target.closest<HTMLElement>('.room, .model');
   if (!room || getComputedStyle(room).position !== 'sticky') return;
   // Where it stands without sliding, which `offsetTop` does not say of a room that slides.
   const before = rooms.slice(0, rooms.indexOf(room));

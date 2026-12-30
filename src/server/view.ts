@@ -1,8 +1,16 @@
-import type { EntryWithRoom } from '../contract/entry.ts';
+import type { Entry, EntryWithRoom } from '../contract/entry.ts';
 import { type Html, html } from './html.ts';
 import type { Block, Part } from './story.ts';
 
-export type Page = { title: string; description: string; body: Html };
+export type Page = {
+  title: string;
+  description: string;
+  /** Null for a page that has no address of its own. */
+  address: string | null;
+  /** What a chat shows with a link to this page, under `/files/`. */
+  picture: string;
+  body: Html;
+};
 
 /** An app with a room, and the addresses of the files that its room shows. */
 export type Shown = { entry: EntryWithRoom; files: RoomFiles };
@@ -10,6 +18,7 @@ export type RoomFiles = {
   laptop: { wide: string; narrow: string };
   phone: { wide: string; narrow: string };
   strip: string;
+  share: string;
   /** The font of the name, or null for the font of the site. */
   title: string | null;
 };
@@ -26,9 +35,12 @@ const MOST_IN_STRIP = 6;
  */
 const IN_STRIP_ON_PHONE = 3;
 
-export const front = (rooms: Shown[]): Page => ({
+/** `model` is its last room, from model.ts. */
+export const front = (rooms: Shown[], model: Html | null, picture: string): Page => ({
   title: 'Jonas Sergeant builds apps',
   description: 'The apps that Jonas Sergeant made, each in a look of its own.',
+  address: '/',
+  picture,
   body: html`<main>
   <header class="opening with-strip">
     <div class="strip">${rooms.slice(0, MOST_IN_STRIP).map(inStrip)}</div>
@@ -36,6 +48,7 @@ export const front = (rooms: Shown[]): Page => ({
     <p>These are mine. Each has a look of its own, and they all run on one platform that I made for them.</p>
   </header>
   ${rooms.map(room)}
+  ${model}
 </main>`,
 });
 
@@ -43,14 +56,22 @@ const inStrip = ({ files }: Shown, index: number) =>
   html`<img src="${files.strip}" alt="" width="360" height="779" loading="${index < IN_STRIP_ON_PHONE ? 'eager' : 'lazy'}" />`;
 
 // "Its story" alone says too little to someone who hears only the links.
-const button = (id: string, kind: string, text: string, address: string) =>
-  html`<a class="${kind}" id="${kind}-${id}" href="${address}" aria-labelledby="${kind}-${id} name-${id}">${text}</a>`;
+const button = (id: string, kind: string, text: string, address: string, start: string) =>
+  html`<a class="${kind}" id="${start}${kind}-${id}" href="${address}" aria-labelledby="${start}${kind}-${id} ${start}name-${id}">${text}</a>`;
 
-const ways = ({ id, code, room }: EntryWithRoom) =>
-  html`${room.open && button(id, 'open', 'Open it', room.open)}${code && button(id, 'code', 'Code', code)}`;
+/** `start` is for the names in the page, because an app has its links in the model too. */
+export const ways = ({ id, code, room }: Entry, start = '', withStory = false) =>
+  html`${withStory && room && button(id, 'story', 'Its story', `/${id}`, start)}${room?.open && button(id, 'open', 'Open it', room.open, start)}${code && button(id, 'code', 'Code', code, start)}`;
 
-const laptop = ({ entry: { room }, files }: Shown, sizes: string, loading: 'lazy' | 'eager') =>
-  html`<img src="${files.laptop.narrow}" srcset="${files.laptop.narrow} 960w, ${files.laptop.wide} 1440w" sizes="${sizes}" alt="${room.pictures.laptop}" width="1440" height="900" loading="${loading}" />`;
+/** The model shows it in the same size as its room, so nobody loads it twice. */
+const IN_ROOM = '(max-width: 50em) 50em, 66vw';
+export const laptop = (
+  { entry: { room }, files }: Shown,
+  loading: 'lazy' | 'eager',
+  shows = room.pictures.laptop,
+  sizes = IN_ROOM,
+) =>
+  html`<img src="${files.laptop.narrow}" srcset="${files.laptop.narrow} 960w, ${files.laptop.wide} 1440w" sizes="${sizes}" alt="${shows}" width="1440" height="900" loading="${loading}" />`;
 
 /** Where a room is on the front, for the way back from its story. */
 const placeOf = (id: string) => `room-${id}`;
@@ -62,11 +83,11 @@ const room = (shown: Shown) => {
     <div class="about">
       <h2 id="name-${id}">${name}</h2>
       <p class="sentence">${sentence}</p>
-      <div class="links">${button(id, 'story', 'Its story', `/${id}`)}${ways(entry)}</div>
+      <div class="links">${ways(entry, '', true)}</div>
       ${room.note && html`<p class="note">${room.note}</p>`}
     </div>
     <div class="pictures">
-      <div class="laptop">${laptop(shown, '(max-width: 50em) 50em, 66vw', 'lazy')}</div>
+      <div class="laptop">${laptop(shown, 'lazy')}</div>
       <div class="phone"><img src="${files.phone.narrow}" srcset="${files.phone.narrow} 390w, ${files.phone.wide} 780w" sizes="(max-width: 50em) 36vw, 15vw" alt="${room.pictures.phone}" width="390" height="844" loading="lazy" /></div>
     </div>
   </section>`;
@@ -74,12 +95,14 @@ const room = (shown: Shown) => {
 
 /** The page of one app, on the ground of its room. */
 export const storyPage = (told: Told): Page => {
-  const { entry, story, pictures } = told;
+  const { entry, files, story, pictures } = told;
   const { id, name, sentence, code, room } = entry;
   const back = `/#${placeOf(id)}`;
   return {
     title: `${name} · Prism`,
     description: sentence,
+    address: `/${id}`,
+    picture: files.share,
     body: html`<main class="telling room-${id}">
   <a class="back" href="${back}">All apps</a>
   <header>
@@ -88,7 +111,7 @@ export const storyPage = (told: Told): Page => {
     ${(room.open || code) && html`<div class="links">${ways(entry)}</div>`}
     ${room.note && html`<p class="note">${room.note}</p>`}
   </header>
-  ${laptop(told, WIDE, 'eager')}
+  ${laptop(told, 'eager', room.pictures.laptop, WIDE)}
   <div class="text">${story.map((block) => blockOf(block, pictures))}</div>
   <a class="back" href="${back}">See the other apps</a>
 </main>`,
@@ -129,16 +152,18 @@ function partOf(part: Part): Html {
   }
 }
 
-export const nothingHere: Page = {
+export const nothingHere = (picture: string): Page => ({
   title: 'Nothing here · Prism',
   description: 'This address leads nowhere.',
+  address: null,
+  picture,
   body: html`<main>
   <div class="opening">
     <h1>Nothing here</h1>
     <p>This address leads nowhere. <a href="/">See the apps</a></p>
   </div>
 </main>`,
-};
+});
 
 /**
  * The colours of the rooms and the fonts of their names. They are in a file of their own,

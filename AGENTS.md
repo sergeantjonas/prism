@@ -27,6 +27,7 @@ What is unusual here. The README has the commands and the layout.
   They stand on a laptop and in the tests, and `isReal` in `src/server/collecting.ts` keeps them off
   the live site. Jonas wants to keep them. Ebb has the shortest texts, "Every recipe grandma
   had" the longest that pass, Lantern no address and no font, and Beacon is for the model only.
+  Verso runs outside of both servers.
 - **What GitHub sends is checked before it is used,** in `src/server/github.ts` and `faults.ts`:
   sizes and names before a download, the bytes against the hash that git lists, and no redirect is
   followed. An address has only our own words, a name of a repo or a file that passed a pattern, and
@@ -44,6 +45,15 @@ What is unusual here. The README has the commands and the layout.
 - **A story is at `/<id>`,** looked up in a `Map` by the route for all other addresses, because apps
   come and go while the server runs. With a slash at the end it goes on to that address. An app
   for the model only has no such page. The way back leads to `/#room-<id>`.
+- **The model is the last room,** in CSS 3D without a library. `src/server/scene.ts` works out every
+  place from `runsOn`, in a unit of its own, and those go in the stylesheet that the server makes.
+  `styles.css` draws them, and has some of the same numbers as `scene.ts`, such as the angles and the
+  height of a server. `src/web/model.ts` has the angles too. Change them together.
+- **The model and its list are one piece of HTML.** On a large window `model.ts` shows only the app of
+  the list that someone picked. Everywhere else, and without the script, the model is `inert`, so a
+  keyboard and a screen reader get the list alone. Playwright's `getByRole` still finds what is `inert`.
+- **Playwright's WebKit takes a flat picture of the model.** Look in Safari before you call that a fault.
+- **The model says "First server" and "Second server".** Names of servers, providers and ports stay out.
 - **Before someone scrolls on the front, only the strip loads.** The pictures of the rooms wait outside their
   frames in the styles, because Chromium loads those of the next two rooms at once, also with
   `loading="lazy"`. So a picture of the whole page, taken without scrolling, has empty frames.

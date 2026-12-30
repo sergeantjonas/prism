@@ -77,6 +77,8 @@ h2 {
   margin: calc(-1 * var(--edge));
   margin-bottom: calc(-1 * (var(--gap) + var(--under)));
   overflow: clip;
+  /* Only what is left: with few apps its pictures are wide, and would push the name down. */
+  contain: size;
 }
 .strip img {
   width: 100%;
@@ -187,6 +189,293 @@ h2 {
   box-shadow:
     0 0 0 5px #000,
     0 20px 60px var(--shadow);
+}
+
+/*
+ * The last room: the servers with the apps on them, in CSS alone. `--u` is one unit of
+ * scene.ts, and makes the model as large as its frame. The places come from the server.
+ */
+.model {
+  --edge: clamp(1.25rem, 5vw, 4.5rem);
+  --ink: #16201f;
+  --line: #7f9196;
+  position: relative;
+  display: grid;
+  gap: 1.5rem;
+  align-content: start;
+  min-height: 100svh;
+  padding: 2.125rem var(--edge) 3rem;
+  overflow: clip;
+  background: #cfd8dc;
+  color: var(--ink);
+}
+.model h2 {
+  max-width: 12ch;
+  font-size: clamp(2.25rem, 4.2vw, 4.25rem);
+}
+.intro p {
+  max-width: 32ch;
+  margin-top: 1rem;
+  font-size: clamp(1.0625rem, 1.35vw, 1.3125rem);
+  line-height: 1.45;
+}
+.stage {
+  position: relative;
+  /* Lower than all that it needs when someone turns it, so it does not stand in empty space. */
+  aspect-ratio: var(--span-w) / calc(0.8 * var(--span-h));
+  margin: 0 calc(-0.75 * var(--edge));
+  container-type: size;
+  /* A finger that goes up or down scrolls the page, and one that goes sideways turns this. */
+  touch-action: pan-y;
+  user-select: none;
+}
+.tilt {
+  --u: calc(100cqw / var(--span-w));
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: perspective(calc(2600 * var(--u))) rotateX(50deg);
+}
+.world {
+  position: absolute;
+  rotate: -36deg;
+}
+.tilt,
+.world,
+.solid {
+  transform-style: preserve-3d;
+}
+.solid,
+.wire {
+  position: absolute;
+  top: calc(var(--y) * var(--u));
+  left: calc(var(--x) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+}
+.solid > * {
+  --thick: calc(var(--deep) * var(--u));
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+}
+.solid > .top {
+  padding: 0;
+  overflow: clip;
+  border: 0;
+  background: var(--face);
+  transform: translateZ(var(--thick));
+}
+.solid > .front {
+  top: 100%;
+  display: flex;
+  align-items: center;
+  height: var(--thick);
+  padding-left: calc(12 * var(--u));
+  overflow: clip;
+  background: var(--face-front, var(--face));
+  font-size: calc(var(--letters) * var(--u));
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateZ(var(--thick)) rotateX(-90deg);
+}
+.solid > .side {
+  width: var(--thick);
+  background: var(--face-side);
+  transform: translateZ(var(--thick)) rotateY(90deg);
+}
+.plate {
+  --deep: 28;
+  --letters: 16;
+  --face: #f4f7f7;
+  --face-front: #dbe3e4;
+  --face-side: #b9c6c9;
+}
+.solid > .shade {
+  box-shadow: calc(-14 * var(--u)) calc(16 * var(--u)) calc(44 * var(--u)) calc(6 * var(--u))
+    #4c606699;
+}
+.wire {
+  background: var(--line);
+  transform: translateZ(calc(28.5 * var(--u)));
+}
+.dot {
+  display: none;
+}
+.block {
+  --face: var(--room-ground);
+  --face-side: color-mix(in srgb, var(--room-ground) 72%, black);
+  color: var(--room-text);
+  transform: translateZ(calc(28 * var(--u)));
+}
+.bare {
+  --room-ground: #2f4246;
+  --room-text: #ffffff;
+}
+.block .front {
+  font-family: var(--room-title, var(--font-heading));
+}
+.block .top:focus-visible {
+  outline: calc(4 * var(--u)) solid var(--ink);
+}
+/* Light within dark, because it stands on any picture. */
+.block .top:focus-visible::after {
+  position: absolute;
+  inset: 0;
+  border: calc(6 * var(--u)) solid #fff;
+  content: "";
+}
+.block img {
+  /* Farther away than those of a room: with few apps the model is near the first window. */
+  --waits: 100000%;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+}
+.turns {
+  display: none;
+}
+
+/* The same apps as a list, for a phone and for who cannot use the model. */
+.places {
+  /* Above the model, which reaches down here when someone turns it. */
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr));
+  gap: 2rem 3rem;
+}
+.places h3 {
+  margin: 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1.5px solid currentColor;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.places ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 0.25rem 0;
+}
+.app h4 {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.1875rem;
+  line-height: 2.75rem;
+  letter-spacing: -0.01em;
+}
+.app p {
+  display: none;
+}
+.app.bare p {
+  display: block;
+  width: 100%;
+  padding-bottom: 0.625rem;
+}
+.app .links {
+  gap: 0 1rem;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.app .links a {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* A window that is large enough: model.ts shows only the app that someone picked. */
+.picks {
+  grid-template-rows: auto 1fr auto;
+  padding: var(--edge);
+}
+.picks > :not(.stage) {
+  z-index: 1;
+}
+.picks .intro {
+  max-width: 24rem;
+  pointer-events: none;
+}
+.picks .stage {
+  position: absolute;
+  inset: 0 0 0 24%;
+  aspect-ratio: auto;
+  margin: 0;
+}
+.picks .tilt {
+  --u: min(100cqw / var(--span-w), 100cqh / var(--span-h));
+}
+.picks .block {
+  cursor: pointer;
+}
+.picks .block .top {
+  cursor: inherit;
+}
+.picks .block:has([aria-selected="true"]) {
+  transform: translateZ(calc(66 * var(--u)));
+}
+.picks .places {
+  grid-row: 3;
+  grid-template-columns: 1fr;
+  width: 20rem;
+}
+.picks :is(.place, .app):not(.picked) {
+  display: none;
+}
+.picks .places h3 {
+  padding: 0 0 0.625rem;
+  border: 0;
+}
+.picks .app {
+  display: block;
+  padding: 1.25rem 1.25rem 1.375rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--room-ground);
+  color: var(--room-text);
+}
+.picks .app h4 {
+  font-family: var(--room-title, var(--font-heading));
+  font-size: 1.875rem;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.picks .app p {
+  display: block;
+  margin-top: 0.625rem;
+  padding: 0;
+}
+.picks .app .links {
+  gap: 0.5rem;
+  margin-top: 1.125rem;
+}
+.picks .app .links a {
+  padding: 0 0.875rem;
+  border: 1.5px solid currentColor;
+  text-decoration: none;
+}
+.picks .app .links .story {
+  border-color: var(--room-text);
+  background: var(--room-text);
+  color: var(--room-ground);
 }
 
 /* The story of an app, on the ground of its room and in the same two columns. */
@@ -316,7 +605,8 @@ h2 {
  */
 @media (min-height: 38.75em) and (prefers-reduced-motion: no-preference) {
   .slides .opening,
-  .slides .room {
+  .slides .room,
+  .slides .model {
     position: sticky;
     top: 0;
   }
@@ -350,6 +640,50 @@ h2 {
       opacity: 0;
       transform: translateY(12%);
     }
+  }
+  .world {
+    transition: rotate 0.25s ease-out;
+  }
+  .block {
+    transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.25, 1.1);
+  }
+  .dot {
+    position: absolute;
+    top: calc(-8 * var(--u));
+    left: calc(-8 * var(--u));
+    display: block;
+    width: calc(16 * var(--u));
+    height: calc(16 * var(--u));
+    border-radius: 50%;
+    background: var(--ink);
+  }
+  .picks .turns:not([hidden]) {
+    position: absolute;
+    right: var(--edge);
+    bottom: var(--edge);
+    display: flex;
+    gap: 0.5rem;
+  }
+  .turns button {
+    width: 2.875rem;
+    height: 2.875rem;
+    padding: 0;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    font: 600 1.25rem / 1 var(--font-sans);
+    cursor: pointer;
+  }
+  .turns button::before {
+    content: "\2190" / "";
+  }
+  .turns button:last-child::before {
+    content: "\2192" / "";
+  }
+  .turns [aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
   }
   /* The pictures move to their place while their room comes in. */
   @supports (animation-timeline: view()) {
@@ -386,14 +720,15 @@ h2 {
  */
 @media screen {
   @supports (animation-timeline: scroll()) {
-    .pictures img {
+    .pictures img,
+    .block img {
       animation: wait steps(1, end) both;
       animation-timeline: scroll(root);
       animation-range: 0 1px;
     }
     @keyframes wait {
       from {
-        translate: 0 150%;
+        translate: 0 var(--waits, 150%);
       }
     }
   }
@@ -414,5 +749,25 @@ h2 {
   .pictures > *,
   .telling img {
     box-shadow: none;
+  }
+  /* Nobody can pick an app on paper, so all of them are there. */
+  .picks :is(.stage, .turns) {
+    display: none;
+  }
+  .picks :is(.place, .app):not(.picked) {
+    display: block;
+  }
+  .picks .places {
+    width: auto;
+  }
+  .picks .app {
+    padding-inline: 0;
+    background: none;
+    color: var(--ink);
+  }
+  .picks .app .links .story {
+    border-color: currentColor;
+    background: none;
+    color: inherit;
   }
 }
