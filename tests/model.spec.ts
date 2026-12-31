@@ -80,28 +80,34 @@ test('Tab goes from the last room to the model, its buttons and the card', async
   await expect(page.locator('#model-story-lantern')).toBeFocused();
 });
 
-test('every app can be clicked, however far the model is turned', async ({ page }) => {
-  await open(page, LAPTOP);
-  for (const way of ['left', 'right']) {
-    const button = page.getByRole('button', { name: `Turn the model ${way}` });
-    while ((await button.getAttribute('aria-disabled')) !== 'true') await button.click();
-    await page.waitForTimeout(400);
-    // WebKit of Playwright draws it flat, and still knows what stands where.
-    for (const name of APPS) {
-      const tab = model(page).getByRole('tab', { name });
-      const covered = await tab.evaluate((element) => {
-        // A click of Playwright can scroll the page, and an app outside the window
-        // has nothing at its place.
-        element.scrollIntoView({ block: 'center', behavior: 'instant' });
-        const { x, y, width, height } = element.getBoundingClientRect();
-        const top = document.elementFromPoint(x + width / 2, y + height / 2);
-        return top !== element && !element.contains(top) ? (top?.className ?? 'nothing') : null;
-      });
-      expect(covered, `${name}, turned ${way}`).toBeNull();
-      await tab.click();
-      await expect(model(page).getByRole('tabpanel')).toHaveAccessibleName(name);
+test.describe('in the pixels of a laptop', () => {
+  // Each click waits until the page stands still. With the three times as many pixels of a phone
+  // that took GitHub's machine two seconds, and all of them together too long.
+  test.use({ deviceScaleFactor: 1 });
+
+  test('every app can be clicked, however far the model is turned', async ({ page }) => {
+    await open(page, LAPTOP);
+    for (const way of ['left', 'right']) {
+      const button = page.getByRole('button', { name: `Turn the model ${way}` });
+      while ((await button.getAttribute('aria-disabled')) !== 'true') await button.click();
+      await page.waitForTimeout(400);
+      // WebKit of Playwright draws it flat, and still knows what stands where.
+      for (const name of APPS) {
+        const tab = model(page).getByRole('tab', { name });
+        const covered = await tab.evaluate((element) => {
+          // A click of Playwright can scroll the page, and an app outside the window
+          // has nothing at its place.
+          element.scrollIntoView({ block: 'center', behavior: 'instant' });
+          const { x, y, width, height } = element.getBoundingClientRect();
+          const top = document.elementFromPoint(x + width / 2, y + height / 2);
+          return top !== element && !element.contains(top) ? (top?.className ?? 'nothing') : null;
+        });
+        expect(covered, `${name}, turned ${way}`).toBeNull();
+        await tab.click();
+        await expect(model(page).getByRole('tabpanel')).toHaveAccessibleName(name);
+      }
     }
-  }
+  });
 });
 
 test('a pointer turns the model, unless someone asked for less movement', async ({ page }) => {
