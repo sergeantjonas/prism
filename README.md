@@ -121,7 +121,7 @@ how to release the hold.
 | `src/contract/`  | the form of what an app says about itself                      |
 | `src/server/`    | the pages, the collecting and its tables                       |
 | `src/web/`       | the styles, with the look in `look.css`, and the font          |
-| `scripts/`       | `check-entry`                                                  |
+| `scripts/`       | `check-entry`, `share-picture`                                 |
 | `docs/look.md`   | what the look is for                                           |
 | `docs/entry.md`  | what an app keeps in its `portfolio/`                          |
 | `tests/`         | server tests (`*.test.ts`), page and image tests (`*.spec.ts`) |
