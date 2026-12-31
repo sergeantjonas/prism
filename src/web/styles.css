@@ -599,6 +599,14 @@ h2 {
   }
 }
 
+/* As high as a room that fits, and out of the way of all that stands on the page. */
+.arrival {
+  position: absolute;
+  width: 1px;
+  height: 100svh;
+  visibility: hidden;
+}
+
 /*
  * Each room slides over the one before. Not in a low window, where one does not fit, and not
  * without rooms.ts, which sets both classes: a room could then hide a text or a button.
@@ -685,19 +693,20 @@ h2 {
     opacity: 0.4;
     cursor: default;
   }
-  /* The pictures move to their place while their room comes in. */
-  @supports (animation-timeline: view()) {
-    .room {
-      view-timeline: --room;
-    }
+  /*
+   * The pictures move to their place while their room comes in. A marker in front of the room
+   * measures that, because the room itself is sticky: Safari on an iPhone then draws the pictures
+   * in a wrong place, also when nothing moves. WebKit of Playwright does not show that.
+   */
+  @supports (animation-timeline: view()) and (timeline-scope: --arrival) {
     .laptop {
       animation: laptop-in linear both;
-      animation-timeline: --room;
+      animation-timeline: var(--arrival);
       animation-range: entry;
     }
     .phone {
       animation: phone-in linear both;
-      animation-timeline: --room;
+      animation-timeline: var(--arrival);
       animation-range: entry 20% entry 100%;
     }
     @keyframes laptop-in {

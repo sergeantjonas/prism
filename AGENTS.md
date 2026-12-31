@@ -42,6 +42,9 @@ What is unusual here. The README has the commands and the layout.
 - **The rooms slide with CSS alone,** and `src/web/rooms.ts` repairs what that hides: a button with
   the focus under the next room, and a room that is larger than the window. Without that script
   no room slides.
+- **The pictures of a room move with a marker in front of it,** `.arrival`, and not with the room, which
+  is sticky. Safari on an iPhone otherwise draws them in a wrong place. Playwright's WebKit does not
+  show that, so look at a change to it in Safari in the simulator.
 - **A story is at `/<id>`,** looked up in a `Map` by the route for all other addresses, because apps
   come and go while the server runs. With a slash at the end it goes on to that address. An app
   for the model only has no such page. The way back leads to `/#room-<id>`.

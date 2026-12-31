@@ -136,6 +136,24 @@ for (const size of windows) {
   });
 }
 
+test('what moves the pictures of a room does not stand still with it', async ({ page }) => {
+  await open(page, { name: '', width: 390, height: 844, text: '100%' });
+  const rooms = await page.locator('.room').evaluateAll((all) =>
+    all.map((room) => {
+      const [laptop, phone] = ['.laptop', '.phone'].map(
+        (picture) => room.querySelector(picture)?.getAnimations()[0]?.timeline,
+      );
+      const marker = laptop instanceof ViewTimeline ? laptop.subject : null;
+      return {
+        isOwn: marker?.nextElementSibling === room && phone === laptop,
+        position: marker && getComputedStyle(marker).position,
+      };
+    }),
+  );
+  expect(rooms).toHaveLength(6);
+  for (const room of rooms) expect(room).toEqual({ isOwn: true, position: 'absolute' });
+});
+
 test('without the script the rooms follow each other as a normal page', async ({ page }) => {
   await page.route('**/*.js', (route) => route.abort());
   await open(page, { name: '', width: 390, height: 844, text: '100%' });
