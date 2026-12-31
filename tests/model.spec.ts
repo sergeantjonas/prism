@@ -90,6 +90,9 @@ test('every app can be clicked, however far the model is turned', async ({ page 
     for (const name of APPS) {
       const tab = model(page).getByRole('tab', { name });
       const covered = await tab.evaluate((element) => {
+        // A click of Playwright can scroll the page, and an app outside the window
+        // has nothing at its place.
+        element.scrollIntoView({ block: 'center', behavior: 'instant' });
         const { x, y, width, height } = element.getBoundingClientRect();
         const top = document.elementFromPoint(x + width / 2, y + height / 2);
         return top !== element && !element.contains(top) ? (top?.className ?? 'nothing') : null;
