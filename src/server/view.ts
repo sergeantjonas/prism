@@ -79,7 +79,7 @@ const placeOf = (id: string) => `room-${id}`;
 const room = (shown: Shown) => {
   const { entry, files } = shown;
   const { id, name, sentence, room } = entry;
-  return html`<section class="room room-${id}" id="${placeOf(id)}" aria-labelledby="name-${id}">
+  return html`<span class="arrival arrival-${id}"></span><section class="room room-${id}" id="${placeOf(id)}" aria-labelledby="name-${id}">
     <div class="about">
       <h2 id="name-${id}">${name}</h2>
       <p class="sentence">${sentence}</p>
@@ -166,11 +166,12 @@ export const nothingHere = (picture: string): Page => ({
 });
 
 /**
- * The colours of the rooms and the fonts of their names. They are in a file of their own,
- * because the security policy refuses styles that are written in the page.
+ * The colours of the rooms, the fonts of their names, and what moves their pictures. They are in
+ * a file of their own, because the security policy refuses styles that are written in the page.
  */
 export const roomStyles = (rooms: Shown[]): string =>
-  rooms
+  // The marker is no parent of its room, so `main` passes on what each of them measures.
+  `main{timeline-scope:${rooms.map(({ entry }) => `--arrival-${entry.id}`).join() || 'none'}}\n${rooms
     .map(({ entry: { id, room }, files: { title } }) => {
       if (!/^[a-z0-9-]+$/.test(id)) throw new Error(`"${id}" cannot be the id of a room.`);
       if (title !== null && !/^\/files\/[a-z0-9.-]+$/.test(title))
@@ -181,11 +182,12 @@ export const roomStyles = (rooms: Shown[]): string =>
         : '';
       const name = title ? `;--room-title:"title-${id}",var(--font-heading)` : '';
       const colours = `{--room-ground:${colour(room.ground)};--room-text:${colour(room.text)}${name}}\n`;
+      const arrival = `.arrival-${id}{view-timeline-name:--arrival-${id}}\n.room-${id}{--arrival:--arrival-${id}}\n`;
       // The body has them too on the page of a story, for what a phone shows past the ends of it.
       // A rule of its own, because a browser that cannot read `:has` skips all of a rule with it.
-      return `${font}.room-${id}${colours}body:has(>.room-${id})${colours}`;
+      return `${font}.room-${id}${colours}body:has(>.room-${id})${colours}${arrival}`;
     })
-    .join('');
+    .join('')}`;
 
 function colour(value: string): string {
   if (!/^#[0-9a-f]{6}$/i.test(value)) throw new Error(`"${value}" is not a colour as #rrggbb.`);

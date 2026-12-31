@@ -81,7 +81,7 @@ test('Tab goes from the last room to the model, its buttons and the card', async
 });
 
 test.describe('in the pixels of a laptop', () => {
-  // Each click waits until the page stands still. With the three times as many pixels of a phone
+  // Each click waits until the app stands still. With the nine times as many pixels of a phone
   // that took GitHub's machine two seconds, and all of them together too long.
   test.use({ deviceScaleFactor: 1 });
 

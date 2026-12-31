@@ -87,6 +87,8 @@ test('a room with HTML in every field puts none in the page or in the styles', (
   expect(() => modelOf([], [{ ...good, id: EVIL }])).toThrow('id of a block');
   // Alone in its rule: a browser that cannot read `:has` skips all of a rule with it.
   expect(styles({})()).toMatch(/^\.room-lantern\{--room-ground/m);
+  expect(styles({})()).toMatch(/^main\{timeline-scope:--arrival-lantern\}\n/);
+  expect(roomStyles([])).toBe('main{timeline-scope:none}\n');
   expect(styles({ files: { ...shownRoom.files, title: EVIL } })).toThrow('address of a font');
   for (const field of ['ground', 'text'] as const) {
     const entry = { ...good, room: { ...good.room, [field]: EVIL } };
