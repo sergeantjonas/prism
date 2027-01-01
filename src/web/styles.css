@@ -225,16 +225,18 @@ h2 {
 }
 .stage {
   position: relative;
-  /* Lower than all that it needs when someone turns it, so it does not stand in empty space. */
-  aspect-ratio: var(--span-w) / calc(0.8 * var(--span-h));
-  margin: 0 calc(-0.75 * var(--edge));
+  /* Said here, because the largest height would make it narrower otherwise. */
+  width: calc(100% + 2 * var(--edge));
+  aspect-ratio: var(--span-w) / var(--span-h);
+  max-height: var(--window);
+  margin: 0 calc(-1 * var(--edge));
   container-type: size;
   /* A finger that goes up or down scrolls the page, and one that goes sideways turns this. */
   touch-action: pan-y;
   user-select: none;
 }
 .tilt {
-  --u: calc(100cqw / var(--span-w));
+  --u: min(100cqw / var(--span-w), 100cqh / var(--span-h));
   position: absolute;
   top: 50%;
   left: 50%;
@@ -242,7 +244,13 @@ h2 {
 }
 .world {
   position: absolute;
-  rotate: -36deg;
+  rotate: var(--turn);
+}
+/* How far model.ts turned it, and the signs turn back as much. */
+@property --turn {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: -36deg;
 }
 .tilt,
 .world,
@@ -257,7 +265,9 @@ h2 {
   width: calc(var(--w) * var(--u));
   height: calc(var(--h) * var(--u));
 }
-.solid > * {
+.solid > *,
+.solid::before,
+.solid::after {
   --thick: calc(var(--deep) * var(--u));
   position: absolute;
   top: 0;
@@ -293,6 +303,20 @@ h2 {
   background: var(--face-side);
   transform: translateZ(var(--thick)) rotateY(90deg);
 }
+/* The two sides that only someone who turns it all the way round gets to see. */
+.model:not(.picks) .solid::before {
+  height: var(--thick);
+  background: var(--face-side);
+  content: "";
+  transform: translateZ(var(--thick)) rotateX(-90deg);
+}
+.model:not(.picks) .solid::after {
+  left: 100%;
+  width: var(--thick);
+  background: var(--face-side);
+  content: "";
+  transform: translateZ(var(--thick)) rotateY(90deg);
+}
 .plate {
   --deep: 28;
   --letters: 16;
@@ -323,6 +347,30 @@ h2 {
 }
 .block .front {
   font-family: var(--room-title, var(--font-heading));
+}
+/* The name of an app, which always faces who looks. The card beside the model has it otherwise. */
+.solid > .sign {
+  top: auto;
+  bottom: 50%;
+  left: 50%;
+  width: max-content;
+  height: auto;
+  padding: 0.3em 0.55em;
+  border: 1px solid color-mix(in srgb, var(--room-text) 35%, var(--room-ground));
+  border-radius: 0.4em;
+  background: var(--face);
+  /* Not in the size of the page's letters: larger ones hide each other, and the list has those. */
+  font: 600 clamp(11px, 3cqw, 15px) / 1.1 var(--font-sans);
+  white-space: nowrap;
+  transform: translate(-50%) translateZ(calc(var(--thick) + 6px)) rotateZ(calc(-1 * var(--turn)))
+    rotateX(-50deg);
+  transform-origin: 50% 100%;
+}
+.picks .sign {
+  display: none;
+}
+.model:not(.picks) .block .front {
+  font-size: 0;
 }
 .block .top:focus-visible {
   outline: calc(4 * var(--u)) solid var(--ink);
@@ -421,11 +469,10 @@ h2 {
 .picks .stage {
   position: absolute;
   inset: 0 0 0 24%;
+  width: auto;
+  max-height: none;
   aspect-ratio: auto;
   margin: 0;
-}
-.picks .tilt {
-  --u: min(100cqw / var(--span-w), 100cqh / var(--span-h));
 }
 .picks .block {
   cursor: pointer;
@@ -664,8 +711,12 @@ h2 {
       transform: translateY(12%);
     }
   }
-  .world {
+  .picks .world {
     transition: rotate 0.25s ease-out;
+  }
+  /* Only for a mouse, which gets there with a jump otherwise. This moves the signs too. */
+  .model:not(.picks) .world.leans {
+    transition: --turn 0.25s ease-out;
   }
   .block {
     transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.25, 1.1);

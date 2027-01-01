@@ -24,7 +24,9 @@ const model = (page: Page) => page.getByRole('region', { name: 'Everything I run
 const angle = (page: Page) =>
   page
     .locator('.world')
-    .evaluate((world) => Number.parseFloat((world as HTMLElement).style.rotate));
+    .evaluate((world) =>
+      Number.parseFloat((world as HTMLElement).style.getPropertyValue('--turn')),
+    );
 
 test('the keyboard picks an app in the model, and goes on to its links', async ({ page }) => {
   await open(page, LAPTOP);
@@ -85,6 +87,52 @@ test.describe('in the pixels of a laptop', () => {
   // that took GitHub's machine two seconds, and all of them together too long.
   test.use({ deviceScaleFactor: 1 });
 
+  test('beside its card a finger turns the model no further than the buttons do', async ({
+    page,
+  }) => {
+    await open(page, LAPTOP);
+    const before = await angle(page);
+    await drag(page, [
+      [900, 20],
+      [870, 200],
+    ]);
+    expect(await angle(page)).toBeCloseTo(before + 15);
+    // The finger itself gets to 20, and the rest is the model that goes on, up to its limit.
+    const right = page.getByRole('button', { name: 'Turn the model right' });
+    await drag(page, [
+      [900, 20],
+      [890, 0],
+    ]);
+    await expect(right).toHaveAttribute('aria-disabled', 'true');
+    await page.waitForTimeout(1600);
+    expect(await angle(page)).toBeCloseTo(before + 24);
+    // Also in one step of almost half a turn.
+    await drag(page, [
+      [900, 20],
+      [560, 200],
+    ]);
+    expect(await angle(page)).toBeCloseTo(before + 24);
+
+    // A button stops a model that still moves: 20 degrees back by the finger, and 12 by the button.
+    await page.locator('.turns').evaluate(async (turns) => {
+      const stage = document.querySelector('.stage');
+      const send = (type: string, clientX: number) =>
+        stage?.dispatchEvent(
+          new PointerEvent(type, { pointerType: 'touch', pointerId: 5, clientX, bubbles: true }),
+        );
+      const wait = () => new Promise((done) => setTimeout(done, 20));
+      send('pointerdown', 860);
+      await wait();
+      send('pointermove', 880);
+      await wait();
+      send('pointermove', 900);
+      send('pointerup', 900);
+      turns.querySelector<HTMLElement>('button:last-child')?.click();
+    });
+    await page.waitForTimeout(300);
+    expect(await angle(page)).toBeCloseTo(before + 16);
+  });
+
   test('every app can be clicked, however far the model is turned', async ({ page }) => {
     await open(page, LAPTOP);
     for (const way of ['left', 'right']) {
@@ -128,18 +176,147 @@ test('a pointer turns the model, unless someone asked for less movement', async 
   await expect(page.getByRole('button', { name: /^Turn/ })).toHaveCount(0);
 });
 
-test('a finger turns the model on a phone', async ({ page }) => {
+/** A finger on the model, in steps of a place and how long it waits there. */
+const drag = (page: Page, steps: [x: number, wait: number][], end = 'pointerup') =>
+  page.locator('.stage').evaluate(
+    async (stage, { steps, end }) => {
+      const send = (type: string, clientX: number) =>
+        stage.dispatchEvent(
+          new PointerEvent(type, { pointerType: 'touch', pointerId: 5, clientX, bubbles: true }),
+        );
+      let type = 'pointerdown';
+      let last = 0;
+      for (const [x, wait] of steps) {
+        send(type, x);
+        if (wait) await new Promise((done) => setTimeout(done, wait));
+        type = 'pointermove';
+        last = x;
+      }
+      send(end, last);
+      // No finger is there any more.
+      send('pointermove', 0);
+    },
+    { steps, end },
+  );
+
+test('a finger turns the model on a phone all the way round, and no further than it goes', async ({
+  page,
+}) => {
+  await open(page, PHONE);
+  const before = await angle(page);
+  // It stands still before it lets go, so the model does too.
+  for (const turned of [120, 240, 360]) {
+    await drag(page, [
+      [380, 20],
+      [260, 20],
+      [140, 200],
+    ]);
+    await page.waitForTimeout(100);
+    const radians = ((before + turned - (await angle(page))) * Math.PI) / 180;
+    expect(Math.cos(radians)).toBeCloseTo(1, 5);
+  }
+});
+
+test('a second finger changes nothing, and one that lets go elsewhere is gone', async ({
+  page,
+}) => {
   await open(page, PHONE);
   const before = await angle(page);
   await page.locator('.stage').evaluate((stage) => {
-    const send = (type: string, clientX: number) =>
-      stage.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', clientX, bubbles: true }));
-    send('pointerdown', 300);
-    send('pointermove', 240);
-    send('pointerup', 240);
-    send('pointermove', 100);
+    const send = (on: Element, type: string, pointerId: number, clientX: number) =>
+      on.dispatchEvent(
+        new PointerEvent(type, { pointerType: 'touch', pointerId, clientX, bubbles: true }),
+      );
+    send(stage, 'pointerdown', 5, 300);
+    send(stage, 'pointerdown', 6, 100);
+    send(stage, 'pointermove', 6, 20);
+    send(document.body, 'pointercancel', 5, 300);
+    send(stage, 'pointerdown', 7, 300);
+    send(stage, 'pointermove', 7, 260);
+    send(stage, 'pointercancel', 7, 260);
   });
-  expect(await angle(page)).toBeCloseTo(before + 12);
+  expect(await angle(page)).toBeCloseTo(before + 20);
+});
+
+test('a model that a finger throws goes on for a moment, unless the page scrolls', async ({
+  page,
+}) => {
+  await open(page, PHONE);
+  const before = await angle(page);
+  const flick: [number, number][] = [
+    [300, 20],
+    [280, 20],
+    [260, 0],
+  ];
+  await drag(page, flick, 'pointercancel');
+  await page.waitForTimeout(100);
+  expect(await angle(page)).toBeCloseTo(before + 20);
+
+  await drag(page, flick);
+  await expect.poll(() => angle(page)).toBeGreaterThan(before + 45);
+  // The fastest one takes a second and a half.
+  await page.waitForTimeout(2000);
+  const last = await angle(page);
+  await page.waitForTimeout(200);
+  expect(await angle(page)).toBe(last);
+  // With less movement a finger does not turn it at all.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await drag(page, flick);
+  expect(await angle(page)).toBe(last);
+});
+
+test('the names in the model can be read on a phone, however far it is turned', async ({
+  page,
+}) => {
+  await open(page, PHONE);
+  const signs = page.locator('.world .sign');
+  await expect(signs).toHaveText(APPS);
+  for (const by of [0, 90, 180, 270]) {
+    await page
+      .locator('.world')
+      .evaluate((world, by) => (world as HTMLElement).style.setProperty('--turn', `${by}deg`), by);
+    await page.waitForTimeout(400);
+    for (const sign of await signs.all()) {
+      const { width, height } = (await sign.boundingBox()) ?? { width: 0, height: 0 };
+      // Lying down or from the side it would be much lower, or higher than it is wide.
+      expect(height).toBeGreaterThan(15);
+      expect(width).toBeGreaterThan(1.3 * height);
+    }
+  }
+});
+
+test('in a small window a mouse turns the model with its signs, and a finger at once', async ({
+  page,
+}) => {
+  await open(page, PHONE);
+  const before = await angle(page);
+  const send = (type: string, pointerType: string, clientX: number) =>
+    page
+      .locator('.stage')
+      .dispatchEvent(type, { pointerType, pointerId: 5, clientX, isPrimary: true, bubbles: true });
+  const world = page.locator('.world');
+  await send('pointermove', 'mouse', PHONE.width);
+  expect(await angle(page)).toBeCloseTo(before + 8, 0);
+  await expect(world).toHaveClass(/leans/);
+  // The second of these has lost the end of the first, as with a pen that leaves the browser.
+  for (const clientX of [300, 200]) await send('pointerdown', 'touch', clientX);
+  await expect(world).not.toHaveClass(/leans/);
+  await send('pointermove', 'touch', 180);
+  expect(await angle(page)).toBeCloseTo(before + 18, 0);
+});
+
+test('a larger window shows the same side of a model that went round', async ({ page }) => {
+  await open(page, PHONE);
+  const before = await angle(page);
+  // 350 degrees, which is 10 the other way.
+  for (let times = 0; times < 2; times += 1)
+    await drag(page, [
+      [380, 20],
+      [30, 200],
+    ]);
+  await page.setViewportSize({ width: 1120, height: 700 });
+  await expect(page.locator('.world .sign').first()).toBeHidden();
+  await expect.poll(() => angle(page)).toBeCloseTo(before - 10);
 });
 
 /** Then no keyboard and no screen reader gets to the apps in it. Playwright still counts those. */

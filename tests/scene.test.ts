@@ -33,7 +33,7 @@ test.each<[string, Entry[]]>([
     ],
   ],
 ])('every app has a place of its own, with %s', (_, entries) => {
-  const { plates, blocks, wires, dots, span } = sceneOf(entries);
+  const { plates, blocks, wires, dots, span, round } = sceneOf(entries);
 
   expect(blocks.map(({ id }) => id).sort()).toEqual(entries.map(({ id }) => id).sort());
   // Both servers are always there, and the third plate only when something stands on it.
@@ -59,6 +59,9 @@ test.each<[string, Entry[]]>([
     expect(ends.some((area) => holds(area, { x, y, width: 0, height: 0 }))).toBe(true);
   expect(span.width).toBeGreaterThan(0);
   expect(span.height).toBeGreaterThan(0);
+  // The whole way round needs at least the room of a part of it.
+  expect(round.width).toBeGreaterThanOrEqual(span.width);
+  expect(round.height).toBeGreaterThanOrEqual(span.height);
 });
 
 const overlap = (one: Area, other: Area) =>

@@ -9,11 +9,14 @@ export type Scene = {
   plates: Plate[];
   blocks: Block[];
   wires: Area[];
-  /** What the model covers on the screen, however someone turns it. */
-  span: { width: number; height: number };
+  /** What the model covers on the screen, however someone turns it beside its card. */
+  span: Span;
+  /** The same where a finger turns it all the way round. */
+  round: Span;
   /** The way of each dot along the wires, corner by corner. */
   dots: Point[][];
 };
+type Span = { width: number; height: number };
 export type Point = { x: number; y: number };
 export type Area = Point & { width: number; height: number };
 export type Plate = Area & { place: Entry['runsOn'] };
@@ -69,7 +72,8 @@ export function sceneOf(entries: readonly Standing[]): Scene {
 
   const plates = groups.map(({ plate }) => plate);
   const blocks = groups.flatMap((group) => group.blocks);
-  return { plates, blocks, ...connect(groups), span: spanOf(plates, blocks) };
+  const span = spanOf(plates, blocks, MOST_TURN);
+  return { plates, blocks, ...connect(groups), span, round: spanOf(plates, blocks, 180) };
 }
 
 type Group = { plate: Plate; blocks: Block[] };
@@ -162,13 +166,13 @@ function connect([first, second, outside]: Group[]): Pick<Scene, 'wires' | 'dots
 }
 
 /** Looks at every corner in every turn, as the browser will draw it. */
-function spanOf(plates: Plate[], blocks: Block[]): Scene['span'] {
+function spanOf(plates: Plate[], blocks: Block[], most: number): Span {
   const tilt = (TILT * Math.PI) / 180;
   let [width, height] = [0, 0];
   const look = ({ x, y, ...area }: Area, z: number) => {
     for (const cx of [x, x + area.width])
       for (const cy of [y, y + area.height])
-        for (let turn = TURN - MOST_TURN; turn <= TURN + MOST_TURN; turn += 4) {
+        for (let turn = TURN - most; turn <= TURN + most; turn += 4) {
           const angle = (turn * Math.PI) / 180;
           const right = cx * Math.cos(angle) - cy * Math.sin(angle);
           const down = cx * Math.sin(angle) + cy * Math.cos(angle);

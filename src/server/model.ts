@@ -35,7 +35,7 @@ export function modelOf(rooms: Shown[], bare: Entry[]): { room: Html; styles: st
 }
 
 const block = ({ id, name, room }: Entry, picture?: Html) =>
-  html`<div class="solid block block-${id} ${room ? `room-${id}` : 'bare'}"><button type="button" role="tab" class="top" id="model-tile-${id}" aria-label="${name}" aria-selected="false" aria-controls="model-places" tabindex="-1" data-app="${id}">${picture}</button><span class="front" aria-hidden="true">${name}</span><span class="side"></span></div>`;
+  html`<div class="solid block block-${id} ${room ? `room-${id}` : 'bare'}"><button type="button" role="tab" class="top" id="model-tile-${id}" aria-label="${name}" aria-selected="false" aria-controls="model-places" tabindex="-1" data-app="${id}">${picture}</button><span class="front" aria-hidden="true">${name}</span><span class="side"></span><span class="sign" aria-hidden="true">${name}</span></div>`;
 
 const inList = (place: Entry['runsOn'], entries: Entry[]) => {
   const here = entries.filter(({ runsOn }) => runsOn === place);
@@ -49,8 +49,11 @@ const inList = (place: Entry['runsOn'], entries: Entry[]) => {
 };
 
 /** The places in the model, because the security policy refuses them in the page. */
-function stylesOf({ plates, blocks, wires, dots, span }: Scene): string {
-  const rules = [`.model{--span-w:${round(span.width)};--span-h:${round(span.height)}}`];
+function stylesOf({ plates, blocks, wires, dots, span, round: all }: Scene): string {
+  const rules = [
+    `.model{--span-w:${round(all.width)};--span-h:${round(all.height)}}`,
+    `.model.picks{--span-w:${round(span.width)};--span-h:${round(span.height)}}`,
+  ];
   for (const plate of plates) rules.push(`.plate-${plate.place}{${area(plate)}}`);
   for (const [index, wire] of wires.entries()) rules.push(`.wire-${index}{${area(wire)}}`);
   for (const { id, deep, text, ...at } of blocks) {
