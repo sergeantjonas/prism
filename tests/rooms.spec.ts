@@ -143,6 +143,111 @@ for (const size of windows) {
   });
 }
 
+/** The room in which the page stands, and how much of it is past the top of the window. */
+const standing = (page: Page) =>
+  page.evaluate(() => {
+    let top = 0;
+    for (const room of document.querySelectorAll<HTMLElement>('.opening, .room, .model')) {
+      const { height } = room.getBoundingClientRect();
+      if (scrollY < top + height) return { room: room.id, past: (scrollY - top) / height };
+      top += height;
+    }
+    throw new Error('The page stands below its last room.');
+  });
+
+/** Puts the page 40% into the sixth of its eight rooms. */
+async function goLow(page: Page) {
+  await page.evaluate(() => {
+    const heights = [...document.querySelectorAll('.opening, .room, .model')].map(
+      (room) => room.getBoundingClientRect().height,
+    );
+    const above = heights.slice(0, 5).reduce((sum, height) => sum + height, 0);
+    scrollTo(0, above + 0.4 * (heights[5] ?? 0));
+  });
+  await drawn(page);
+  return standing(page);
+}
+
+test.describe(() => {
+  // With a finger the rooms keep their height, in both engines.
+  test.use({ hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+
+  // Firefox on an iPhone makes the window itself lower and higher when its bars come and go. The
+  // rooms do not slide in the lowest of these, and would if its higher window counted.
+  for (const [low, high] of [
+    [731, 855],
+    [560, 684],
+  ] as const)
+    test(`the bars of a phone move nothing in a window ${low} high`, async ({ page }) => {
+      await open(page, { name: '', width: 430, height: low, text: '100%' });
+      const { room } = await goLow(page);
+      const rooms = () =>
+        page.evaluate(() => ({
+          scrolled: scrollY,
+          rooms: [...document.querySelectorAll('.opening, .room, .model')].map((room) => ({
+            height: room.getBoundingClientRect().height,
+            position: getComputedStyle(room).position,
+          })),
+        }));
+      const before = await rooms();
+      for (const height of [high, low]) {
+        await page.setViewportSize({ width: 430, height });
+        await drawn(page);
+        expect(await rooms(), `${height} high`).toEqual(before);
+        expect((await standing(page)).room).toBe(room);
+      }
+    });
+});
+
+for (const { name, width, height, sizes, finger = true } of [
+  {
+    name: 'the bars come back on a phone that was measured without them',
+    width: 430,
+    height: 855,
+    sizes: [[430, 731]],
+  },
+  {
+    name: 'a window that shares a phone gets all of it',
+    width: 430,
+    height: 400,
+    sizes: [[430, 855]],
+  },
+  {
+    name: 'a phone is turned',
+    width: 430,
+    height: 731,
+    sizes: [
+      [855, 330],
+      [430, 731],
+    ],
+  },
+  {
+    name: 'someone makes the window of a laptop lower and higher',
+    finger: false,
+    width: 1440,
+    height: 900,
+    sizes: [
+      [1440, 700],
+      [1440, 1000],
+    ],
+  },
+])
+  test.describe(() => {
+    test.use({ hasTouch: finger, isMobile: finger, deviceScaleFactor: 1 });
+
+    test(`the page stays in the same room when ${name}`, async ({ page }) => {
+      await open(page, { name: '', width, height, text: '100%' });
+      const before = await goLow(page);
+      for (const [width = 0, height = 0] of sizes) {
+        await page.setViewportSize({ width, height });
+        await drawn(page);
+        const after = await standing(page);
+        expect(after.room, `${width} × ${height}`).toBe(before.room);
+        expect(Math.abs(after.past - before.past), `${width} × ${height}`).toBeLessThan(0.01);
+      }
+    });
+  });
+
 test('what moves the pictures of a room does not stand still with it', async ({ page }) => {
   await open(page, { name: '', width: 390, height: 844, text: '100%' });
   const rooms = await page.locator('.room').evaluateAll((all) =>
