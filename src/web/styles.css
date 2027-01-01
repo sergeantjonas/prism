@@ -6,6 +6,10 @@
 *::after {
   box-sizing: border-box;
 }
+:root {
+  /* rooms.ts measures it in pixels, which stay the same when the bars of a phone move. */
+  --window: var(--measured, 100svh);
+}
 html {
   -webkit-text-size-adjust: 100%;
 }
@@ -46,7 +50,7 @@ h2 {
   display: grid;
   gap: var(--gap);
   align-content: end;
-  min-height: 100svh;
+  min-height: var(--window);
   padding: var(--edge);
   overflow: clip;
   background: var(--background);
@@ -111,7 +115,7 @@ h2 {
   grid-template-columns: minmax(17.5rem, 4fr) 9fr;
   gap: var(--gap);
   align-items: center;
-  min-height: 100svh;
+  min-height: var(--window);
   padding: 3rem 0 3rem var(--edge);
   overflow: clip;
   background: var(--room-ground);
@@ -203,7 +207,7 @@ h2 {
   display: grid;
   gap: 1.5rem;
   align-content: start;
-  min-height: 100svh;
+  min-height: var(--window);
   padding: 2.125rem var(--edge) 3rem;
   overflow: clip;
   background: #cfd8dc;
@@ -567,7 +571,7 @@ h2 {
     display: none;
   }
   .room {
-    grid-template-rows: minmax(43svh, 1fr) auto;
+    grid-template-rows: minmax(calc(0.43 * var(--window)), 1fr) auto;
     grid-template-columns: minmax(0, 1fr);
     --gap: 2.25rem;
     padding: 2.125rem var(--edge) 2.5rem;
@@ -603,15 +607,26 @@ h2 {
 .arrival {
   position: absolute;
   width: 1px;
+  height: var(--window);
+  visibility: hidden;
+}
+/* What rooms.ts measures: also as wide as the page, so it hears of a phone that is turned. */
+.probe {
+  position: absolute;
+  top: 0;
+  width: 100%;
   height: 100svh;
+  /* The size of letters that someone chose in the browser, as a media query has it. */
+  font-size: medium;
   visibility: hidden;
 }
 
 /*
- * Each room slides over the one before. Not in a low window, where one does not fit, and not
- * without rooms.ts, which sets both classes: a room could then hide a text or a button.
+ * Each room slides over the one before. Not in a low window, where one does not fit, which
+ * rooms.ts decides, and not without it. It sets both classes: a room could otherwise hide a text
+ * or a button.
  */
-@media (min-height: 38.75em) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   .slides .opening,
   .slides .room,
   .slides .model {
@@ -748,6 +763,10 @@ h2 {
  * the light text of a dark room could then not be read.
  */
 @media print {
+  :root {
+    /* Paper has another height than the window that rooms.ts measured. */
+    --window: 100svh;
+  }
   body,
   .telling {
     background: none;

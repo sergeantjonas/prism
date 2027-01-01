@@ -39,9 +39,14 @@ What is unusual here. The README has the commands and the layout.
   a `Fault`, and only an answer that says so twice takes a room down.
 - **The collecting runs online, and on a laptop only with `EXAMPLE_SECRETS=false`.** Without a deploy
   number nothing goes to pulse.
-- **The rooms slide with CSS alone,** and `src/web/rooms.ts` repairs what that hides: a button with
-  the focus under the next room, and a room that is larger than the window. Without that script
-  no room slides.
+- **The rooms slide with CSS alone,** and `src/web/rooms.ts` measures their height, says whether they
+  slide, and repairs what that hides: a button with the focus under the next room, and a room that
+  is larger than the window. Without that script no room slides.
+- **The height of a room is `var(--window)`, never `svh`.** `src/web/rooms.ts` measures it in pixels,
+  because Firefox on an iPhone changes `svh` when its bars come and go, and every room with it. With
+  a finger as the pointer, a window that only gets less than 200 pixels higher changes nothing. After every
+  other change the page stays in the same room. Whether the rooms slide is asked then too, not in a
+  media query.
 - **The pictures of a room move with a marker in front of it,** `.arrival`, and not with the room, which
   is sticky. Safari on an iPhone otherwise draws them in a wrong place. Playwright's WebKit does not
   show that, so look at a change to it in Safari in the simulator.
