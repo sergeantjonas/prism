@@ -68,8 +68,8 @@ for (const { name, address, heading } of pages) {
     const { violations, incomplete } = await new AxeBuilder({ page }).analyze();
     expect(violations).toEqual([]);
     const notMeasured = incomplete.flatMap(({ nodes }) => nodes.map(({ html }) => html));
-    // Nor the names on the fronts in the model, which are the two colours of a room again.
-    const known = /^<(h1|p)>|^<span class="front"/;
+    // Nor the names in the model, on the fronts and the signs, which are the two colours of a room again.
+    const known = /^<(h1|p)>|^<span class="(front|sign)"/;
     expect(notMeasured.filter((element) => !known.test(element))).toEqual([]);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

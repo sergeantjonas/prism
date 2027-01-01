@@ -60,6 +60,9 @@ What is unusual here. The README has the commands and the layout.
 - **The model and its list are one piece of HTML.** On a large window `model.ts` shows only the app of
   the list that someone picked. Everywhere else, and without the script, the model is `inert`, so a
   keyboard and a screen reader get the list alone. Playwright's `getByRole` still finds what is `inert`.
+- **Beside its card the model turns 24 degrees to each side, and elsewhere all the way round.** Then it
+  has signs with the names, which turn back as much as `--turn` says, and the two sides at the back.
+  `scene.ts` works out the room for both, `span` and `round`.
 - **Playwright's WebKit takes a flat picture of the model.** Look in Safari before you call that a fault.
 - **The model says "First server" and "Second server".** Names of servers, providers and ports stay out.
 - **Before someone scrolls on the front, only the strip loads.** The pictures of the rooms wait outside their
