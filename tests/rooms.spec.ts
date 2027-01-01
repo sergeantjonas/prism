@@ -30,40 +30,47 @@ const drawn = (page: Page) =>
   );
 
 for (const size of windows) {
-  test(`no button with the focus is covered on ${size.name}`, async ({ page }) => {
-    await open(page, size);
-    const covered = await page.evaluate(async () => {
-      const links = [...document.querySelectorAll<HTMLElement>('.links a')].filter((link) =>
-        link.checkVisibility(),
-      );
-      const frames = () =>
-        new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-      const isCovered = (link: HTMLElement) => {
-        const { x, y, width, height } = link.getBoundingClientRect();
-        // Each corner, just inside the round of it.
-        return [
-          [x + 6, y + 6],
-          [x + width - 6, y + 6],
-          [x + 6, y + height - 6],
-          [x + width - 6, y + height - 6],
-        ].some(([x = 0, y = 0]) => !link.contains(document.elementFromPoint(x, y)));
-      };
-      const found: string[] = [];
-      for (const [way, order] of [
-        ['forward', links],
-        ['back', [...links].reverse()],
-      ] as const) {
-        scrollTo(0, way === 'forward' ? 0 : document.documentElement.scrollHeight);
-        await frames();
-        for (const link of order) {
-          link.focus();
+  test.describe(() => {
+    // Only places count here. The project "phone" draws nine times as many pixels, and with those
+    // the frames after all the buttons together took GitHub's machine almost the whole time limit.
+    test.use({ deviceScaleFactor: 1 });
+
+    test(`no button with the focus is covered on ${size.name}`, async ({ page }) => {
+      await open(page, size);
+      const covered = await page.evaluate(async () => {
+        const links = [...document.querySelectorAll<HTMLElement>('.links a')].filter((link) =>
+          link.checkVisibility(),
+        );
+        const frames = () =>
+          new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const isCovered = (link: HTMLElement) => {
+          const { x, y, width, height } = link.getBoundingClientRect();
+          // Each corner, just inside the round of it.
+          return [
+            [x + 6, y + 6],
+            [x + width - 6, y + 6],
+            [x + 6, y + height - 6],
+            [x + width - 6, y + height - 6],
+          ].some(([x = 0, y = 0]) => !link.contains(document.elementFromPoint(x, y)));
+        };
+        const found: string[] = [];
+        for (const [way, order] of [
+          ['forward', links],
+          ['back', [...links].reverse()],
+        ] as const) {
+          scrollTo(0, way === 'forward' ? 0 : document.documentElement.scrollHeight);
           await frames();
-          if (!link.matches(':focus-visible') || isCovered(link)) found.push(`${way}: ${link.id}`);
+          for (const link of order) {
+            link.focus();
+            await frames();
+            if (!link.matches(':focus-visible') || isCovered(link))
+              found.push(`${way}: ${link.id}`);
+          }
         }
-      }
-      return { rooms: links.filter((link) => link.closest('.room')).length, found };
+        return { rooms: links.filter((link) => link.closest('.room')).length, found };
+      });
+      expect(covered).toEqual({ rooms: 16, found: [] });
     });
-    expect(covered).toEqual({ rooms: 16, found: [] });
   });
 
   test(`no room is cut off or too wide on ${size.name}`, async ({ page }) => {
